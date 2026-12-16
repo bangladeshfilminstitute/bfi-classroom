@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { DELIVERY_MODE_OPTIONS, normalizeDeliveryMode, deliveryModeLabel, deliveryModeFromSubject, createDefaultRoutineSlot, DEFAULT_ROUTINE_SLOT } from '../../utils/deliveryModes';
+import { formatTime12h } from '../../utils/timetable';
 import PlatformSelector from '../../components/admin/PlatformSelector';
 import { AdminAssessmentWindows } from '../../components/AssessmentWindows';
 import ZoomClassBindings from '../../components/ZoomClassBindings';
@@ -1574,42 +1575,42 @@ export default function BatchDetail() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1rem' }}>
             {batchData.course_definition.definition?.phases?.map((p, idx) => (
-              <div key={idx} style={{ background: 'rgba(255,255,255,0.03)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--glass-border)', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontWeight: '600', color: 'var(--text-primary)', fontSize: '0.9rem', marginBottom: '0.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.3rem' }}>
+              <div key={idx} className="routine-phase-card">
+                <div className="routine-phase-header">
                   <span>Phase {idx + 1}: {p.title || p.name}</span>
                   {p.routineSource === 'batch_override' ? (
-                    <span style={{ fontSize: '0.68rem', padding: '0.1rem 0.35rem', borderRadius: '4px', background: 'rgba(59,130,246,0.15)', color: '#60a5fa', border: '1px solid rgba(59,130,246,0.3)' }}>
+                    <span className="routine-source-badge routine-source-badge--override">
                       Batch Schedule
                     </span>
                   ) : (
-                    <span style={{ fontSize: '0.68rem', padding: '0.1rem 0.35rem', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', color: 'var(--text-muted)' }}>
+                    <span className="routine-source-badge routine-source-badge--default">
                       Course Default
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   {p.classes ? `${p.classes.length} Classes` : `${p.classCount || 0} Classes`}
                 </div>
                 <div style={{ flex: 1 }}>
                   {p.routine && p.routine.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                       {p.routine.map((slot, rIdx) => (
-                        <div key={rIdx} style={{ fontSize: '0.75rem', color: slot.date ? '#93c5fd' : 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '0.2rem', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '0.35rem 0.5rem', borderRadius: '6px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                        <div key={rIdx} className="routine-slot-summary">
+                          <div className={`routine-slot-summary-date ${slot.date ? '' : 'routine-slot-summary-date--recurring'}`}>
                             <Calendar size={12} style={{ flexShrink: 0 }} />
                             <span>
-                              {slot.date ? `${slot.date} (${slot.weekday})` : `Every ${slot.weekday}`}: {slot.startTime}–{slot.endTime}
+                              {slot.date ? `${slot.date} (${slot.weekday})` : `Every ${slot.weekday}`} · {formatTime12h(slot.startTime)} – {formatTime12h(slot.endTime)}
                             </span>
                           </div>
                           {(slot.subjectName || slot.classTitle) && (
-                            <div style={{ fontSize: '0.72rem', color: 'var(--text-primary)', paddingLeft: '1rem' }}>
-                              {slot.subjectName && <strong style={{ color: '#60a5fa' }}>{slot.subjectName}</strong>}
+                            <div className="routine-slot-summary-topic">
+                              {slot.subjectName && <span className="routine-slot-summary-subject">{slot.subjectName}</span>}
                               {slot.subjectName && slot.classTitle && ' — '}
                               {slot.classTitle && <span>{slot.classTitle}</span>}
                             </div>
                           )}
                           {(slot.teacherName || slot.deliveryMode || slot.category || slot.platform) && (
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', paddingLeft: '1rem', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                            <div className="routine-slot-summary-meta">
                               {slot.teacherName && <span>👨‍🏫 {slot.teacherName}</span>}
                               {slot.teacherName && (slot.deliveryMode || slot.category || slot.platform) && <span>•</span>}
                               {slot.deliveryMode && (
@@ -1619,14 +1620,7 @@ export default function BatchDetail() {
                               )}
                               {slot.category && <span style={{ textTransform: 'capitalize' }}>({slot.category})</span>}
                               {slot.platform && (
-                                <span style={{
-                                  padding: '1px 5px',
-                                  borderRadius: '4px',
-                                  background: 'rgba(99, 102, 241, 0.15)',
-                                  color: '#818cf8',
-                                  fontWeight: 500,
-                                  fontSize: '0.68rem'
-                                }}>
+                                <span className="routine-platform-chip">
                                   🎥 {slot.platform}
                                 </span>
                               )}
@@ -1636,7 +1630,7 @@ export default function BatchDetail() {
                       ))}
                     </div>
                   ) : (
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
                       No routine scheduled
                     </div>
                   )}
@@ -1644,27 +1638,10 @@ export default function BatchDetail() {
                 <button
                   type="button"
                   onClick={() => handleOpenRoutineModal(p)}
-                  style={{
-                    marginTop: '0.75rem',
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem',
-                    fontSize: '0.78rem',
-                    fontWeight: 500,
-                    padding: '0.4rem 0.6rem',
-                    borderRadius: '6px',
-                    background: 'rgba(59,130,246,0.12)',
-                    color: '#60a5fa',
-                    border: '1px solid rgba(59,130,246,0.25)',
-                    cursor: 'pointer',
-                    minHeight: '38px',
-                    transition: 'border-color 0.15s, background-color 0.15s'
-                  }}
+                  className="routine-btn-adjust"
                   title="Adjust routine dates, days, and times specifically for this batch"
                 >
-                  <Pencil size={12} /> Adjust Routine
+                  <Pencil size={13} /> Adjust Routine
                 </button>
               </div>
             ))}
@@ -2816,53 +2793,15 @@ export default function BatchDetail() {
 
       {/* Batch Routine Adjustment Modal */}
       {editingRoutinePhase && typeof document !== 'undefined' && createPortal(
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.7)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '1rem'
-          }}
-          onClick={handleCloseRoutineModal}
-        >
-          <div
-            style={{
-              background: 'var(--glass-bg, #0f172a)',
-              border: '1px solid var(--glass-border, rgba(255,255,255,0.1))',
-              borderRadius: '14px',
-              width: '100%',
-              maxWidth: '620px',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)'
-            }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div
-              style={{
-                padding: '1.25rem 1.5rem',
-                borderBottom: '1px solid rgba(255,255,255,0.06)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-              }}
-            >
+        <div className="routine-modal-backdrop" onClick={handleCloseRoutineModal}>
+          <div className="routine-modal" onClick={e => e.stopPropagation()}>
+            <div className="routine-modal-header">
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <h3 className="routine-modal-title">
                   <Calendar size={18} className="text-accent" />
                   Adjust Batch Routine — {editingRoutinePhase.title || editingRoutinePhase.name || 'Phase'}
                 </h3>
-                <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                <p className="routine-modal-subtitle">
                   Batch: {batchData?.batch_name} • Specific schedule overrides for this batch
                 </p>
               </div>
@@ -2876,30 +2815,21 @@ export default function BatchDetail() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveBatchRoutine} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-              <div style={{ padding: '1.25rem 1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1 }}>
-                <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', padding: '0.75rem', borderRadius: '8px', fontSize: '0.8rem', color: '#93c5fd', lineHeight: 1.4 }}>
-                  💡 <strong>Per-Batch Flexibility:</strong> Assign exact calendar dates for upcoming classes (e.g. holidays, special shooting days) or leave the date blank for recurring weekdays. Selecting a date auto-fills the weekday, but you can manually adjust any field as needed.
+            <form onSubmit={handleSaveBatchRoutine} className="routine-modal-form">
+              <div className="routine-modal-body">
+                <div className="routine-modal-banner">
+                  💡 <strong>Per-Batch Flexibility:</strong> Assign a date for a one-off class or leave it blank for recurring weekly classes.
                 </div>
 
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.4rem' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>Batch Routine Slots</span>
+                  <div className="routine-slots-toolbar">
+                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Batch Routine Slots ({batchRoutineSlots.length})
+                    </span>
                     <button
                       type="button"
                       onClick={handleAddRoutineSlot}
-                      style={{
-                        padding: '0.35rem 0.65rem',
-                        fontSize: '0.78rem',
-                        borderRadius: '6px',
-                        background: 'rgba(255,255,255,0.06)',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        color: 'var(--text-primary)',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.3rem'
-                      }}
+                      className="routine-btn-add"
                     >
                       + Add Slot
                     </button>
@@ -2912,11 +2842,11 @@ export default function BatchDetail() {
                     {catalogTeachers.map(t => <option key={t.id} value={t.full_name || `${t.first_name} ${t.last_name}`} />)}
                   </datalist>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     {batchRoutineSlots.length === 0 ? (
-                      <div style={{ padding: '1rem', textAlign: 'center', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                        <p style={{ margin: 0 }}>No routine slots scheduled for this batch.</p>
-                        <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: '#94a3b8' }}>
+                      <div className="routine-empty-box">
+                        <p style={{ margin: 0, fontWeight: 600 }}>No routine slots scheduled for this batch.</p>
+                        <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                           💡 Saving an empty list sets an empty schedule for this batch. To restore the course default schedule, click &ldquo;Revert to Course Default&rdquo;.
                         </p>
                       </div>
@@ -2927,301 +2857,207 @@ export default function BatchDetail() {
                           <div
                             key={sIdx}
                             ref={sIdx === batchRoutineSlots.length - 1 ? lastSlotRef : null}
-                            style={{
-                              background: 'rgba(255,255,255,0.03)',
-                              border: '1px solid rgba(255,255,255,0.08)',
-                              borderRadius: '8px',
-                              padding: '0.75rem',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.5rem'
-                            }}
+                            className="routine-slot-card"
                           >
-                            {/* Slot Header & Quick-Fill */}
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.35rem' }}>
-                              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                                Slot #{sIdx + 1}
-                              </span>
-                              {phaseClasses.length > 0 && (
-                                <select
-                                  onChange={(e) => {
-                                    handleCopyFromPhaseClass(sIdx, e.target.value);
-                                    e.target.value = '';
-                                  }}
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.72rem',
-                                    padding: '2px 6px',
-                                    borderRadius: '4px',
-                                    minHeight: '28px',
-                                    maxWidth: '210px'
-                                  }}
-                                  title="Autofill from a phase class"
+                            {/* Slot Header: Badge, Autofill & Delete */}
+                            <div className="routine-slot-header">
+                              <span className="routine-slot-badge">Slot #{sIdx + 1}</span>
+                              <div className="routine-slot-tools">
+                                {phaseClasses.length > 0 && (
+                                  <select
+                                    onChange={(e) => {
+                                      handleCopyFromPhaseClass(sIdx, e.target.value);
+                                      e.target.value = '';
+                                    }}
+                                    className="routine-control routine-control--compact"
+                                    title="Autofill from a phase class"
+                                  >
+                                    <option value="">⚡ Autofill from Class...</option>
+                                    {phaseClasses.map((c, i) => (
+                                      <option key={c.id || i} value={c.id}>
+                                        {c.title || `Class ${i + 1}`} ({c.subjectName || 'No Subject'})
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveRoutineSlot(sIdx)}
+                                  className="routine-btn-delete"
+                                  title="Delete Slot"
+                                  aria-label={`Delete Slot #${sIdx + 1}`}
                                 >
-                                  <option value="">⚡ Autofill from Class...</option>
-                                  {phaseClasses.map((c, i) => (
-                                    <option key={c.id || i} value={c.id} style={{ background: '#1e293b' }}>
-                                      {c.title || `Class ${i + 1}`} ({c.subjectName || 'No Subject'})
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
+                                  <Trash2 size={14} />
+                                  <span>Delete</span>
+                                </button>
+                              </div>
                             </div>
 
-                            <SessionChanges slot={slot} onChange={changes => handleUpdateRoutineSlot(sIdx, 'sessionChanges', changes)} />
-
-                            {/* Row 1: Date, Day, Time, Delete */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              <div style={{ flex: '1 1 150px', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Class Date (Optional)</label>
+                            {/* Section 1: Date, Day & Time */}
+                            <div className="routine-slot-section">
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-date-${sIdx}`}>Class Date (Optional)</label>
                                 <input
+                                  id={`slot-date-${sIdx}`}
                                   type="date"
                                   value={slot.date || ''}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'date', e.target.value)}
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.4rem 0.5rem',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.85rem',
-                                    minHeight: '44px'
-                                  }}
+                                  className="routine-control"
                                   aria-label="Class Date"
                                 />
                               </div>
-                              <div style={{ flex: '1 1 130px', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Day of Week</label>
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-day-${sIdx}`}>Day of Week</label>
                                 <select
+                                  id={`slot-day-${sIdx}`}
                                   value={slot.weekday}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'weekday', e.target.value)}
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.4rem 0.5rem',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.85rem',
-                                    minHeight: '44px'
-                                  }}
+                                  className="routine-control"
                                 >
-                                  {WEEKDAYS.map(w => <option key={w} value={w} style={{ background: '#1e293b' }}>{w}</option>)}
+                                  {WEEKDAYS.map(w => <option key={w} value={w}>{w}</option>)}
                                 </select>
                               </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flex: '1 1 160px' }}>
-                                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                  <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Start Time</label>
+                              <div className="routine-time-pair">
+                                <div className="routine-field" style={{ flex: 1 }}>
+                                  <label className="routine-field-label" htmlFor={`slot-start-${sIdx}`}>Start Time</label>
                                   <input
+                                    id={`slot-start-${sIdx}`}
                                     type="time"
                                     value={slot.startTime}
                                     onChange={(e) => handleUpdateRoutineSlot(sIdx, 'startTime', e.target.value)}
-                                    style={{
-                                      background: 'rgba(255,255,255,0.05)',
-                                      border: '1px solid rgba(255,255,255,0.12)',
-                                      borderRadius: '6px',
-                                      padding: '0.4rem 0.5rem',
-                                      color: 'var(--text-primary)',
-                                      fontSize: '0.85rem',
-                                      minHeight: '44px',
-                                      width: '100%'
-                                    }}
+                                    className="routine-control"
                                   />
                                 </div>
-                                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '1.2rem' }}>to</span>
-                                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                  <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>End Time</label>
+                                <span className="routine-time-sep">to</span>
+                                <div className="routine-field" style={{ flex: 1 }}>
+                                  <label className="routine-field-label" htmlFor={`slot-end-${sIdx}`}>End Time</label>
                                   <input
+                                    id={`slot-end-${sIdx}`}
                                     type="time"
                                     value={slot.endTime}
                                     onChange={(e) => handleUpdateRoutineSlot(sIdx, 'endTime', e.target.value)}
-                                    style={{
-                                      background: 'rgba(255,255,255,0.05)',
-                                      border: '1px solid rgba(255,255,255,0.12)',
-                                      borderRadius: '6px',
-                                      padding: '0.4rem 0.5rem',
-                                      color: 'var(--text-primary)',
-                                      fontSize: '0.85rem',
-                                      minHeight: '44px',
-                                      width: '100%'
-                                    }}
+                                    className="routine-control"
                                   />
                                 </div>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveRoutineSlot(sIdx)}
-                                style={{
-                                  alignSelf: 'flex-end',
-                                  minHeight: '44px',
-                                  width: '44px',
-                                  background: 'rgba(239,68,68,0.1)',
-                                  border: '1px solid rgba(239,68,68,0.25)',
-                                  borderRadius: '6px',
-                                  color: '#ef4444',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: 'pointer'
-                                }}
-                                title="Delete Slot"
-                              >
-                                <Trash2 size={16} />
-                              </button>
                             </div>
 
-                            {/* Row 2: Subject & Class Title */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '0.4rem', width: '100%' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Subject (Live Catalog)</label>
+                            {/* Section 2: Subject, Topic & Meeting Link */}
+                            <div className="routine-slot-section">
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-subj-${sIdx}`}>Subject (Live Catalog)</label>
                                 <input
+                                  id={`slot-subj-${sIdx}`}
                                   type="text"
                                   list="batch-subject-suggestions"
                                   value={slot.subjectName || ''}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'subjectName', e.target.value)}
                                   placeholder="Select or enter subject"
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.35rem 0.55rem',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.82rem',
-                                    minHeight: '38px',
-                                    width: '100%'
-                                  }}
+                                  className="routine-control"
                                   title="Subject from Custom Subjects or custom name"
                                 />
                               </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Class / Topic Title</label>
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-title-${sIdx}`}>Class / Topic Title</label>
                                 <input
+                                  id={`slot-title-${sIdx}`}
                                   type="text"
                                   value={slot.classTitle || ''}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'classTitle', e.target.value)}
                                   placeholder="Class Title or Topic"
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.35rem 0.55rem',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.82rem',
-                                    minHeight: '38px',
-                                    width: '100%'
-                                  }}
+                                  className="routine-control"
                                   title="Class or Topic Title"
                                 />
                               </div>
                             </div>
 
-                            {/* Row 3: Teacher Account, Teacher Label, Mode & Category */}
-                            <label style={{ display: 'block', margin: '0.5rem 0', fontSize: '0.8rem' }}>
-                              Meeting link (HTTPS)
-                              <input type="url" aria-label="Meeting link" value={slot.meetingUrl || ''}
+                            <div className="routine-field">
+                              <label className="routine-field-label" htmlFor={`slot-url-${sIdx}`}>Meeting link (HTTPS)</label>
+                              <input
+                                id={`slot-url-${sIdx}`}
+                                type="url"
+                                aria-label="Meeting link"
+                                value={slot.meetingUrl || ''}
                                 onChange={e => handleUpdateRoutineSlot(sIdx, 'meetingUrl', e.target.value)}
-                                placeholder="https://zoom.us/..." style={{ display: 'block', width: '100%', minHeight: '38px' }} />
-                            </label>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.4rem', width: '100%' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Instructor Account</label>
+                                placeholder="https://zoom.us/..."
+                                className="routine-control"
+                              />
+                            </div>
+
+                            {/* Section 3: Instructor & Delivery Settings */}
+                            <div className="routine-slot-section">
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-acct-${sIdx}`}>Instructor Account</label>
                                 <select
+                                  id={`slot-acct-${sIdx}`}
                                   aria-label="Instructor Account"
                                   value={slot.teacherUserId ? String(slot.teacherUserId) : ''}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'teacherUserId', e.target.value)}
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.35rem 0.4rem',
-                                    color: slot.teacherUserId ? '#38bdf8' : 'var(--text-primary)',
-                                    fontSize: '0.78rem',
-                                    minHeight: '38px',
-                                    width: '100%'
-                                  }}
+                                  className={`routine-control ${slot.teacherUserId ? 'routine-control--accent' : ''}`}
                                   title="Assign Instructor Account"
                                 >
-                                  <option value="" style={{ background: '#1e293b' }}>-- Unassigned / Free Text --</option>
+                                  <option value="">-- Unassigned / Free Text --</option>
                                   {catalogTeachers.filter(t => t.is_active !== 0 && !t.deleted_at).map(t => (
-                                    <option key={t.id} value={t.id} style={{ background: '#1e293b' }}>
+                                    <option key={t.id} value={t.id}>
                                       {t.full_name || `${t.first_name} ${t.last_name}`} (ID: {t.id}{t.username ? `, @${t.username}` : ''})
                                     </option>
                                   ))}
                                 </select>
                               </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                  Teacher Label {slot.teacherUserId ? <span style={{ color: '#38bdf8' }}>(ID #{slot.teacherUserId})</span> : <span style={{ color: 'var(--text-muted)' }}>(Unassigned)</span>}
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-teacher-${sIdx}`}>
+                                  Teacher Label {slot.teacherUserId ? <span>(ID #{slot.teacherUserId})</span> : <span>(Unassigned)</span>}
                                 </label>
                                 <input
+                                  id={`slot-teacher-${sIdx}`}
                                   type="text"
                                   value={slot.teacherName || ''}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'teacherName', e.target.value)}
                                   placeholder="Select or enter teacher"
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.35rem 0.55rem',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.82rem',
-                                    minHeight: '38px',
-                                    width: '100%'
-                                  }}
+                                  className="routine-control"
                                   title="Assigned Teacher"
                                 />
                               </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Mode</label>
+                            </div>
+
+                            <div className="routine-slot-section--3col">
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-mode-${sIdx}`}>Mode</label>
                                 <select
+                                  id={`slot-mode-${sIdx}`}
                                   value={normalizeDeliveryMode(slot.deliveryMode)}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'deliveryMode', e.target.value)}
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.35rem 0.4rem',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.78rem',
-                                    minHeight: '38px',
-                                    width: '100%'
-                                  }}
+                                  className="routine-control"
                                   title="Delivery Mode"
                                 >
-                                  {DELIVERY_MODES.map(m => <option key={m.value} value={m.value} style={{ background: '#1e293b' }}>{m.label}</option>)}
+                                  {DELIVERY_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                                 </select>
                               </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Category</label>
+                              <div className="routine-field">
+                                <label className="routine-field-label" htmlFor={`slot-cat-${sIdx}`}>Category</label>
                                 <select
+                                  id={`slot-cat-${sIdx}`}
                                   value={slot.category || 'theory'}
                                   onChange={(e) => handleUpdateRoutineSlot(sIdx, 'category', e.target.value)}
-                                  style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    borderRadius: '6px',
-                                    padding: '0.35rem 0.4rem',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.78rem',
-                                    minHeight: '38px',
-                                    width: '100%'
-                                  }}
+                                  className="routine-control"
                                   title="Class Category"
                                 >
-                                  {CLASS_CATEGORIES.map(cat => <option key={cat.value} value={cat.value} style={{ background: '#1e293b' }}>{cat.label}</option>)}
+                                  {CLASS_CATEGORIES.map(cat => <option key={cat.value} value={cat.value}>{cat.label}</option>)}
                                 </select>
                               </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                                <label style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Medium / App</label>
+                              <div className="routine-field">
+                                <label className="routine-field-label">Medium / App</label>
                                 <PlatformSelector
                                   value={slot.platform || ''}
                                   onChange={(val) => handleUpdateRoutineSlot(sIdx, 'platform', val)}
-                                  selectStyle={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', color: 'var(--text-primary)' }}
-                                  inputStyle={{ background: 'rgba(255,255,255,0.05)', color: 'var(--text-primary)' }}
+                                  className="routine-control"
+                                  inputClassName="routine-control"
+                                  selectStyle={{ minHeight: '40px' }}
                                 />
                               </div>
                             </div>
+
+                            <SessionChanges slot={slot} onChange={changes => handleUpdateRoutineSlot(sIdx, 'sessionChanges', changes)} />
                           </div>
                         );
                       })
@@ -3230,34 +3066,11 @@ export default function BatchDetail() {
 
                   {/* BOTTOM ADD SLOT BUTTON */}
                   {batchRoutineSlots.length > 0 && (
-                    <div style={{ marginTop: '0.65rem' }}>
+                    <div style={{ marginTop: '0.7rem' }}>
                       <button
                         type="button"
                         onClick={handleAddRoutineSlot}
-                        style={{
-                          width: '100%',
-                          padding: '0.6rem 1rem',
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          borderRadius: '6px',
-                          background: 'rgba(59,130,246,0.08)',
-                          border: '1px dashed rgba(59,130,246,0.35)',
-                          color: '#93c5fd',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.4rem',
-                          transition: 'all 0.15s ease'
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background = 'rgba(59,130,246,0.16)';
-                          e.currentTarget.style.borderColor = 'rgba(59,130,246,0.6)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = 'rgba(59,130,246,0.08)';
-                          e.currentTarget.style.borderColor = 'rgba(59,130,246,0.35)';
-                        }}
+                        className="routine-btn-add-dashed"
                       >
                         <Plus size={16} /> + Add Slot
                       </button>
@@ -3265,10 +3078,10 @@ export default function BatchDetail() {
                   )}
                 </div>
 
-                <div style={{ marginTop: '0.25rem' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                    <span>Reason for Batch Routine Adjustment</span>
-                    <span style={{ color: '#ef4444', fontWeight: 'bold' }}>* (Required / আবশ্যক)</span>
+                <div className="routine-field">
+                  <label className="routine-field-label" style={{ fontSize: '0.84rem', color: 'var(--text-primary)' }}>
+                    <span>Reason for Batch Routine Adjustment </span>
+                    <span style={{ color: '#ef4444', fontWeight: 700 }}>* (Required / আবশ্যক)</span>
                   </label>
                   <input
                     ref={routineAuditInputRef}
@@ -3282,38 +3095,30 @@ export default function BatchDetail() {
                       }
                     }}
                     placeholder="e.g. Adjusted shooting schedule, rescheduled Friday class for holiday..."
+                    className="routine-control"
                     style={{
-                      width: '100%',
-                      background: 'rgba(255,255,255,0.05)',
-                      border: routineAuditTouched && !routineAuditReason.trim() ? '1.5px solid #ef4444' : '1px solid rgba(255,255,255,0.12)',
-                      borderRadius: '6px',
-                      padding: '0.55rem 0.75rem',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.85rem',
                       minHeight: '44px',
-                      outline: 'none',
-                      boxShadow: routineAuditTouched && !routineAuditReason.trim() ? '0 0 0 2px rgba(239,68,68,0.2)' : 'none',
-                      transition: 'border-color 0.2s ease, box-shadow 0.2s ease'
+                      borderColor: routineAuditTouched && !routineAuditReason.trim() ? '#ef4444' : undefined,
+                      boxShadow: routineAuditTouched && !routineAuditReason.trim() ? '0 0 0 2px rgba(239,68,68,0.2)' : undefined
                     }}
                   />
                   {routineAuditTouched && !routineAuditReason.trim() && (
-                    <div style={{ color: '#ef4444', fontSize: '0.78rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <div style={{ color: '#ef4444', fontSize: '0.78rem', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <span>⚠️ এই তথ্যটি পূরণ করা আবশ্যক — শিডিউল সেভ করার জন্য পরিবর্তনের কারণটি উল্লেখ করুন।</span>
                     </div>
                   )}
                 </div>
-
               </div>
 
               {routineError && (
                 <div style={{
-                  margin: '0 1.5rem 0.75rem',
+                  margin: '0 1.35rem 0.75rem',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '6px',
-                  background: 'rgba(239,68,68,0.15)',
+                  background: 'rgba(239,68,68,0.14)',
                   color: '#ef4444',
-                  border: '1px solid rgba(239,68,68,0.3)',
-                  fontSize: '0.85rem',
+                  border: '1px solid rgba(239,68,68,0.32)',
+                  fontSize: '0.84rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem'
@@ -3323,44 +3128,22 @@ export default function BatchDetail() {
                 </div>
               )}
 
-              <div
-                style={{
-                  padding: '1rem 1.5rem',
-                  borderTop: '1px solid rgba(255,255,255,0.06)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  background: 'rgba(0,0,0,0.1)',
-                  flexWrap: 'wrap'
-                }}
-              >
+              <div className="routine-modal-footer">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                   {editingRoutinePhase?.routineSource === 'batch_override' && (
                     <button
                       type="button"
                       onClick={handleRevertBatchRoutine}
                       disabled={routineSaving}
-                      style={{
-                        padding: '0.45rem 0.8rem',
-                        borderRadius: '6px',
-                        background: 'rgba(245, 158, 11, 0.1)',
-                        border: '1px solid rgba(245, 158, 11, 0.3)',
-                        color: '#fbbf24',
-                        fontSize: '0.8rem',
-                        fontWeight: 500,
-                        cursor: routineSaving ? 'not-allowed' : 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem'
-                      }}
+                      className="routine-btn-revert"
+                      style={{ cursor: routineSaving ? 'not-allowed' : 'pointer' }}
                       title="Revert custom batch schedule back to the original course template"
                     >
                       <RefreshCw size={13} /> Revert to Course Default
                     </button>
                   )}
                   {(!routineAuditReason.trim() || routineAuditReason.trim().length < 3) && (
-                    <span style={{ fontSize: '0.78rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span className="routine-reason-hint">
                       💡 সেভ করতে কারণটি (কমপক্ষে ৩ অক্ষর) লিখুন
                     </span>
                   )}
@@ -3370,48 +3153,39 @@ export default function BatchDetail() {
                   <button
                     type="button"
                     onClick={handleCloseRoutineModal}
-                  disabled={routineSaving}
-                  style={{
-                    padding: '0.5rem 1rem',
-                    borderRadius: '6px',
-                    background: 'transparent',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.85rem',
-                    cursor: 'pointer',
-                    minHeight: '40px'
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={routineSaving}
-                  style={{
-                    padding: '0.5rem 1.25rem',
-                    borderRadius: '6px',
-                    background: routineSaving ? 'rgba(59,130,246,0.3)' : '#2563eb',
-                    border: 'none',
-                    color: '#fff',
-                    fontWeight: 600,
-                    fontSize: '0.85rem',
-                    cursor: routineSaving ? 'not-allowed' : 'pointer',
-                    minHeight: '40px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem'
-                  }}
-                >
-                  {routineSaving ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      Saving Routine...
-                    </>
-                  ) : (
-                    'Save Batch Schedule'
-                  )}
-                </button>
-              </div>
+                    disabled={routineSaving}
+                    className="routine-btn-cancel"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={routineSaving}
+                    style={{
+                      padding: '0.5rem 1.25rem',
+                      borderRadius: '6px',
+                      background: routineSaving ? 'rgba(59,130,246,0.4)' : '#2563eb',
+                      border: 'none',
+                      color: '#fff',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
+                      cursor: routineSaving ? 'not-allowed' : 'pointer',
+                      minHeight: '40px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem'
+                    }}
+                  >
+                    {routineSaving ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                        Saving Routine...
+                      </>
+                    ) : (
+                      'Save Batch Schedule'
+                    )}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

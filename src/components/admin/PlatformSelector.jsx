@@ -229,8 +229,8 @@ export default function PlatformSelector({
           textAlign: 'left',
           cursor: 'pointer',
           borderRadius: '6px',
-          background: 'rgba(255,255,255,0.05)',
-          border: '1px solid rgba(255,255,255,0.12)',
+          background: 'var(--bg-secondary, rgba(255,255,255,0.05))',
+          border: '1px solid var(--comment-line, rgba(148,163,184,0.28))',
           color: 'var(--text-primary)',
           ...selectStyle
         }}
@@ -240,9 +240,9 @@ export default function PlatformSelector({
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {isCustomMode ? (
-            <Edit3 size={15} style={{ color: '#818cf8', flexShrink: 0 }} />
+            <Edit3 size={15} style={{ color: 'var(--accent-secondary, #6366f1)', flexShrink: 0 }} />
           ) : (
-            currentOption.icon || <span style={{ width: 16, height: 16, borderRadius: 4, border: '1px dashed rgba(255,255,255,0.2)', display: 'inline-block', flexShrink: 0 }} />
+            currentOption.icon || <span style={{ width: 16, height: 16, borderRadius: 4, border: '1px dashed var(--comment-line, rgba(148,163,184,0.4))', display: 'inline-block', flexShrink: 0 }} />
           )}
           <span style={{ fontWeight: currentOption.value ? 500 : 400 }}>
             {isCustomMode ? (value ? `Custom: ${value}` : 'Custom Medium...') : currentOption.label}
@@ -260,10 +260,10 @@ export default function PlatformSelector({
             left: 0,
             right: 0,
             zIndex: 100,
-            background: '#1e293b',
-            border: '1px solid rgba(255,255,255,0.15)',
+            background: 'var(--bg-secondary, #1e293b)',
+            border: '1px solid var(--comment-line, rgba(148,163,184,0.28))',
             borderRadius: '6px',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
             padding: '4px',
             display: 'flex',
             flexDirection: 'column',
@@ -289,21 +289,22 @@ export default function PlatformSelector({
                   padding: '6px 8px',
                   borderRadius: '4px',
                   background: isSelected
-                    ? 'rgba(59,130,246,0.18)'
+                    ? 'rgba(59,130,246,0.16)'
                     : isHighlighted
-                    ? 'rgba(255,255,255,0.08)'
+                    ? 'rgba(148,163,184,0.14)'
                     : 'transparent',
                   border: 'none',
-                  color: isSelected ? '#93c5fd' : 'var(--text-primary)',
+                  color: isSelected ? 'var(--accent-secondary, #2563eb)' : 'var(--text-primary)',
                   fontSize: '0.78rem',
+                  fontWeight: isSelected ? 600 : 500,
                   textAlign: 'left',
                   cursor: 'pointer',
                   width: '100%',
-                  outline: isHighlighted ? '1px solid rgba(99,102,241,0.5)' : 'none'
+                  outline: isHighlighted ? '1px solid rgba(59,130,246,0.5)' : 'none'
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  {opt.icon || <span style={{ width: 16, height: 16, borderRadius: 4, border: '1px dashed rgba(255,255,255,0.2)', display: 'inline-block', flexShrink: 0 }} />}
+                  {opt.icon || <span style={{ width: 16, height: 16, borderRadius: 4, border: '1px dashed var(--comment-line, rgba(148,163,184,0.4))', display: 'inline-block', flexShrink: 0 }} />}
                   <span>{opt.label}</span>
                 </span>
                 {isSelected && <Check size={14} style={{ color: '#3b82f6', flexShrink: 0 }} />}
@@ -327,7 +328,7 @@ export default function PlatformSelector({
             width: '100%',
             borderColor: '#6366f1',
             borderRadius: '6px',
-            background: 'rgba(255,255,255,0.05)',
+            background: 'var(--bg-secondary, rgba(255,255,255,0.05))',
             color: 'var(--text-primary)',
             ...inputStyle
           }}

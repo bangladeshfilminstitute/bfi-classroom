@@ -319,7 +319,10 @@
 [data-mode="light"] .classroom-session-time { background: rgba(245, 158, 11, 0.14); color: #b45309; }
 .classroom-status-pill { display: inline-flex; align-items: center; padding: 0.18rem 0.55rem; border-radius: 6px; font-size: 0.74rem; font-weight: 600; }
 .classroom-status-pill--cancelled { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.38); color: #f87171; }
+[data-mode="light"] .classroom-status-pill--cancelled { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
 .classroom-status-pill--moved { background: rgba(168, 85, 247, 0.14); border: 1px solid rgba(168, 85, 247, 0.38); color: #c084fc; }
+[data-mode="light"] .classroom-status-pill--moved { background: #faf5ff; border-color: #d8b4fe; color: #7e22ce; }
+[data-mode="light"] .classroom-zoom-active-pill { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
 .classroom-day a:not(.classroom-zoom-app-btn) { color: #93c5fd; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 [data-mode="light"] .classroom-day a:not(.classroom-zoom-app-btn) { color: #1e40af; }
 .classroom-week-controls .btn { min-height: 44px; }
