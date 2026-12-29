@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import db from '../db/database.js';
-import { authenticateToken, authLimiter,
+import { authenticateToken, authLimiter, passwordResetRequestLimiter,
   mfaVerifyLimiter, sanitizeInput, sensitiveEndpointLimiter, generatePasswordResetToken, verifyPasswordResetToken, validatePassword, getClientIp } from '../middleware/auth.js';
 import { getJwtRefreshSecret, getJwtSecret } from '../config/security.js';
 import { sendPasswordResetEmail, sendEmailVerificationChallenge, sendPasswordChangeNotificationEmail } from '../utils/email.js';
@@ -1276,7 +1276,7 @@ router.put('/key-pair', authenticateToken, (req, res) => {
 });
 
 // Forgot Password - Request Reset Link (Student Recovery)
-router.post('/forgot-password', authLimiter, sanitizeInput, async (req, res) => {
+router.post('/forgot-password', passwordResetRequestLimiter, sanitizeInput, async (req, res) => {
   const { email } = req.body;
 
   if (!email || typeof email !== 'string') {
@@ -1396,7 +1396,7 @@ router.post('/reset-password/:id/:token', sanitizeInput, (req, res) => {
 
 // Admin Forgot Password - Request Reset Link (Admin Self-Recovery)
 // Protected against Account Enumeration: Returns uniform generic response for all valid email submissions
-router.post('/admin-forgot-password', authLimiter, sanitizeInput, async (req, res) => {
+router.post('/admin-forgot-password', passwordResetRequestLimiter, sanitizeInput, async (req, res) => {
   const { email } = req.body;
 
   if (!email || typeof email !== 'string' || !email.trim()) {

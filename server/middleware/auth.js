@@ -369,6 +369,19 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Dedicated limiter for password recovery endpoints: generic responses return HTTP 200,
+// so skipSuccessfulRequests MUST be false for the counter to decrement properly.
+export const passwordResetRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  skipSuccessfulRequests: false,
+  skip: () => process.env.NODE_ENV === 'test' || process.env.IS_TEST_SERVER === 'true',
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  message: { error: 'Too many password reset requests. Please try again after 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 export const mfaVerifyLimiter = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutes
   max: 10,

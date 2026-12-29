@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -32,18 +32,23 @@ import Settings from './pages/Settings';
 import Directory from './pages/Directory';
 import Registry from './pages/Registry';
 import InstructorDirectory from './pages/InstructorDirectory';
-import StudentManager from './pages/admin/StudentManager';
-import BatchManager from './pages/admin/BatchManager';
-import BatchDetail from './pages/admin/BatchDetail';
-import TeacherManager from './pages/admin/TeacherManager';
-import CertificateDesigner from './pages/admin/CertificateDesigner';
-import CourseMaterialsManager from './pages/admin/CourseMaterialsManager';
-import Analytics from './pages/admin/Analytics';
-import Reports from './pages/admin/Reports';
-import AdditionalOptions from './pages/admin/AdditionalOptions';
-import CourseMaker from './pages/admin/CourseMaker';
-import AdminManagement from './pages/admin/AdminManagement';
-import BroadcastManager from './pages/admin/BroadcastManager';
+const StudentManager = lazy(() => import('./pages/admin/StudentManager'));
+const BatchManager = lazy(() => import('./pages/admin/BatchManager'));
+const BatchDetail = lazy(() => import('./pages/admin/BatchDetail'));
+const TeacherManager = lazy(() => import('./pages/admin/TeacherManager'));
+const CertificateDesigner = lazy(() => import('./pages/admin/CertificateDesigner'));
+const CourseMaterialsManager = lazy(() => import('./pages/admin/CourseMaterialsManager'));
+const Analytics = lazy(() => import('./pages/admin/Analytics'));
+const Reports = lazy(() => import('./pages/admin/Reports'));
+const AdditionalOptions = lazy(() => import('./pages/admin/AdditionalOptions'));
+const CourseMaker = lazy(() => import('./pages/admin/CourseMaker'));
+const AdminManagement = lazy(() => import('./pages/admin/AdminManagement'));
+const BroadcastManager = lazy(() => import('./pages/admin/BroadcastManager'));
+const AdminRouteFallback = () => (
+  <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center' }}>
+    <SkeletonLoader variant="dashboard" />
+  </div>
+);
 import Certificates from './pages/Certificates';
 import StudentPortal from './pages/StudentPortal';
 import FilmSubmissions from './pages/FilmSubmissions';
@@ -255,6 +260,7 @@ function App() {
           <ScrollToTop />
           <AuthProvider>
 
+          <Suspense fallback={<AdminRouteFallback />}>
           <Routes>
           <Route path="/login" element={<LoginRoute><Login /></LoginRoute>} />
           <Route path="/forgot-password" element={<LoginRoute><ForgotPassword /></LoginRoute>} />
@@ -504,6 +510,7 @@ function App() {
           {/* Catch all */}
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+          </Suspense>
         </AuthProvider>
         </Router>
       </ErrorBoundary>

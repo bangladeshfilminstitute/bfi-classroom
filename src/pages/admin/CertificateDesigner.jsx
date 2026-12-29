@@ -1,5 +1,6 @@
 import { compressImage } from '../../utils/imageCompressor';
 import { useState, useEffect, useRef } from 'react';
+import DOMPurify from 'dompurify';
 import { Save, CheckCircle2, Image as ImageIcon, UploadCloud, Trash2, Award, Move, ChevronDown, Type, Bold, Italic, Underline, Strikethrough, Superscript, Subscript, AlignLeft, AlignCenter, AlignRight, AlignJustify, Minus, Plus, Palette } from 'lucide-react';
 import { useModal } from '../../components/BFIModal';
 
@@ -33,8 +34,9 @@ function RichTextEditor({ value, onChange }) {
 
   useEffect(() => {
     if (!editorRef.current || document.activeElement === editorRef.current) return;
-    if (editorRef.current.innerHTML !== value) {
-      editorRef.current.innerHTML = value || '';
+    const sanitized = DOMPurify.sanitize(value || '');
+    if (editorRef.current.innerHTML !== sanitized) {
+      editorRef.current.innerHTML = sanitized;
     }
   }, [value]);
 
@@ -520,7 +522,8 @@ export default function CertificateDesigner() {
   };
 
   const renderBodyPreview = () => {
-    return <div dangerouslySetInnerHTML={{ __html: fillTemplatePlaceholders(bodyTemplate, PREVIEW_STUDENT_NAME, PREVIEW_BATCH_NUMBER) }} />;
+    const rawHtml = fillTemplatePlaceholders(bodyTemplate, PREVIEW_STUDENT_NAME, PREVIEW_BATCH_NUMBER);
+    return <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(rawHtml) }} />;
   };
 
   const mapFont = (f) => f ? `"${f}", sans-serif` : 'sans-serif';

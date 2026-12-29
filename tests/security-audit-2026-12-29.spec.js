@@ -1,0 +1,138 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { createZoomEmbedServer } from '../zoom-embed/host.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const root = path.resolve(__dirname, '..');
+
+describe('Security Audit Report Fixes Verification (2026-12-29)', () => {
+  const serverSrc = fs.readFileSync(path.join(root, 'server', 'server.js'), 'utf8');
+  const authMwSrc = fs.readFileSync(path.join(root, 'server', 'middleware', 'auth.js'), 'utf8');
+  const authRouteSrc = fs.readFileSync(path.join(root, 'server', 'routes', 'auth.js'), 'utf8');
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const appJsx = fs.readFileSync(path.join(root, 'src', 'App.jsx'), 'utf8');
+  const certDesigner = fs.readFileSync(path.join(root, 'src', 'pages', 'admin', 'CertificateDesigner.jsx'), 'utf8');
+  const certUtils = fs.readFileSync(path.join(root, 'src', 'utils', 'certificates.js'), 'utf8');
+
+  test('server.js enforces HTTPS redirect in production behind proxy', () => {
+    assert.match(serverSrc, /forwardedProto === 'http'/);
+    assert.match(serverSrc, /res\.redirect\(301, `https:\/\//);
+    assert.match(serverSrc, /allowedHosts\.has\(reqHost\)/);
+  });
+
+  test('server.js CSP removes trycloudflare, bare wss:, and cdn.jsdelivr.net', () => {
+    assert.doesNotMatch(serverSrc, /trycloudflare\.com/);
+    assert.doesNotMatch(serverSrc, /"wss:"/);
+    assert.doesNotMatch(serverSrc, /cdn\.jsdelivr\.net/);
+    assert.match(serverSrc, /allowedWsOrigins/);
+  });
+
+  test('server.js sets Permissions-Policy, CORP same-site, and scopes CORS to API routes', () => {
+    assert.match(serverSrc, /crossOriginResourcePolicy:\s*\{\s*policy:\s*"same-site"\s*\}/);
+    assert.match(serverSrc, /'Permissions-Policy'/);
+    assert.match(serverSrc, /app\.use\(\['\/api', '\/bfi-classroom\/api'\], cors\(corsOptions\)\);/);
+    assert.doesNotMatch(serverSrc, /^\s*app\.use\(cors\(corsOptions\)\);/m);
+  });
+
+  test('server.js reduces Socket.IO maxHttpBufferSize to 1MB and sanitizes new_post', () => {
+    assert.match(serverSrc, /maxHttpBufferSize:\s*1e6/);
+    assert.doesNotMatch(serverSrc, /maxHttpBufferSize:\s*1e7/);
+    assert.match(serverSrc, /const allowedActions = new Set\(\['delete', 'pin', 'create', 'update'\]\)/);
+  });
+
+  test('server.js serves .well-known/security.txt and returns 404 for unknown file-like paths', () => {
+    assert.match(serverSrc, /app\.get\(\['\/\.well-known\/security\.txt', '\/bfi-classroom\/\.well-known\/security\.txt'\]/);
+    assert.match(serverSrc, /NON_SPA_FILE_EXT_REGEX/);
+  });
+
+  test('passwordResetRequestLimiter counts HTTP 200 responses and protects forgot-password endpoints', () => {
+    assert.match(authMwSrc, /export const passwordResetRequestLimiter = rateLimit\(\{[\s\S]*?skipSuccessfulRequests:\s*false/);
+    assert.match(authRouteSrc, /router\.post\('\/forgot-password',\s*passwordResetRequestLimiter/);
+    assert.match(authRouteSrc, /router\.post\('\/admin-forgot-password',\s*passwordResetRequestLimiter/);
+  });
+
+  test('passwordResetRequestLimiter actually decrements RateLimit-Remaining on HTTP 200', async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const { passwordResetRequestLimiter } = await import('../server/middleware/auth.js');
+      const app = express();
+      app.post('/test-reset', passwordResetRequestLimiter, (_req, res) => res.status(200).json({ ok: true }));
+      const srv = await new Promise((resolve) => {
+        const s = app.listen(0, '127.0.0.1', () => resolve(s));
+      });
+      try {
+        const url = `http://127.0.0.1:${srv.address().port}/test-reset`;
+        const r1 = await fetch(url, { method: 'POST' });
+        const r2 = await fetch(url, { method: 'POST' });
+        assert.equal(r1.status, 200);
+        assert.equal(r2.status, 200);
+        const rem1 = Number(r1.headers.get('ratelimit-remaining'));
+        const rem2 = Number(r2.headers.get('ratelimit-remaining'));
+        assert.ok(Number.isFinite(rem1) && Number.isFinite(rem2), 'RateLimit-Remaining header must be present');
+        assert.equal(rem2, rem1 - 1, 'RateLimit-Remaining must decrement even on HTTP 200 responses');
+      } finally {
+        await new Promise((resolve) => srv.close(resolve));
+      }
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
+
+  test('robots.txt and .well-known/security.txt exist with required directives', () => {
+    const robots = fs.readFileSync(path.join(root, 'public', 'robots.txt'), 'utf8');
+    const security = fs.readFileSync(path.join(root, 'public', '.well-known', 'security.txt'), 'utf8');
+    assert.match(robots, /Disallow:\s*\/api\//);
+    assert.match(robots, /Disallow:\s*\/admin\//);
+    assert.match(security, /Contact:\s*mailto:/);
+    assert.match(security, /Expires:/);
+  });
+
+  test('index.html removes dead jsDelivr docx-preview.css link', () => {
+    assert.doesNotMatch(indexHtml, /cdn\.jsdelivr\.net/);
+    assert.doesNotMatch(indexHtml, /docx-preview\.css/);
+  });
+
+  test('CertificateDesigner and certificates.js sanitize HTML with DOMPurify', () => {
+    assert.match(certDesigner, /import DOMPurify from 'dompurify'/);
+    assert.match(certDesigner, /DOMPurify\.sanitize\(rawHtml\)/);
+    assert.match(certDesigner, /DOMPurify\.sanitize\(value \|\| ''\)/);
+    assert.match(certUtils, /import DOMPurify from 'dompurify'/);
+    assert.match(certUtils, /DOMPurify\.sanitize\(textContent\)/);
+  });
+
+  test('App.jsx lazy-loads all 12 admin routes inside Suspense', () => {
+    const lazyAdmins = [
+      'StudentManager', 'BatchManager', 'BatchDetail', 'TeacherManager',
+      'CertificateDesigner', 'CourseMaterialsManager', 'Analytics', 'Reports',
+      'AdditionalOptions', 'CourseMaker', 'AdminManagement', 'BroadcastManager',
+    ];
+    for (const comp of lazyAdmins) {
+      assert.match(appJsx, new RegExp(`const ${comp} = lazy\\(\\(\\) => import\\('./pages/admin/${comp}'\\)\\);`));
+    }
+    assert.match(appJsx, /<Suspense fallback=/);
+  });
+
+  test('zoom-embed/host.js adds HSTS, Permissions-Policy, and CORP same-site', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(root, '.tmp-zoom-sec-'));
+    fs.writeFileSync(path.join(tmpDir, 'index.html'), '<h1>ok</h1>');
+    const server = createZoomEmbedServer({ root: tmpDir, parentOrigin: 'https://classroom.bfibd.org' });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const res = await fetch(`http://127.0.0.1:${server.address().port}/index.html`);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
+      assert.equal(res.headers.get('cross-origin-resource-policy'), 'same-site');
+      assert.match(res.headers.get('permissions-policy'), /camera=\(self\)/);
+      assert.match(res.headers.get('content-security-policy'), /frame-ancestors https:\/\/classroom\.bfibd\.org/);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});

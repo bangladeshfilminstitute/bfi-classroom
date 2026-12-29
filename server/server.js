@@ -68,7 +68,7 @@ import { checkScheduledBroadcasts } from './utils/broadcastScheduler.js';
 
 import { getJwtRefreshSecret, getJwtSecret } from './config/security.js';
 import { authenticateToken, isSuperAdmin, hasAnyPermission } from './middleware/auth.js';
-import { corsOptions, socketCorsOptions } from './config/cors.js';
+import { getAllowedOrigins, corsOptions, socketCorsOptions } from './config/cors.js';
 import {
   handleCallRequest,
   handleCallAnswered,
@@ -86,11 +86,34 @@ import {
 const app = express();
 const httpServer = createServer(app);
 app.set('trust proxy', 1);
+
+// Enforce HTTPS redirect at origin layer when running behind a proxy in production
+// (Cloudflare "Always Use HTTPS" should also be enabled at the edge.)
+app.use((req, res, next) => {
+  if (process.env.NODE_ENV !== 'production') return next();
+  const reqPath = req.path || '';
+  if (reqPath === '/health' || reqPath === '/api/health' || reqPath === '/bfi-classroom/health' || reqPath === '/bfi-classroom/api/health') {
+    return next();
+  }
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (forwardedProto === 'http') {
+    const allowedHosts = new Set(
+      getAllowedOrigins().map((o) => {
+        try { return new URL(o).host.toLowerCase(); } catch { return ''; }
+      }).filter(Boolean)
+    );
+    const reqHost = String(req.headers.host || '').toLowerCase();
+    const safeHost = allowedHosts.has(reqHost) ? reqHost : 'classroom.bfibd.org';
+    return res.redirect(301, `https://${safeHost}${req.originalUrl}`);
+  }
+  return next();
+});
+
 const io = new Server(httpServer, {
   cors: socketCorsOptions,
   pingTimeout: 20000,
   pingInterval: 25000,
-  maxHttpBufferSize: 1e7
+  maxHttpBufferSize: 1e6
 });
 app.set('io', io);
 
@@ -107,8 +130,23 @@ try {
 }
 
 // Security Middleware
+const zoomFrameOrigin = configuredZoomFrameOrigin(process.env);
+const allowedWsOrigins = Array.from(new Set(
+  getAllowedOrigins()
+    .map((o) => {
+      try {
+        const u = new URL(o);
+        return `${u.protocol === 'https:' ? 'wss:' : 'ws:'}//${u.host}`;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean)
+    .concat(process.env.NODE_ENV !== 'production' ? ['ws://localhost:*', 'wss://localhost:*', 'ws://127.0.0.1:*'] : [])
+));
+
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" },
+  crossOriginResourcePolicy: { policy: "same-site" },
   // CRITICAL: 'no-referrer' (helmet default) breaks YouTube embeds — YouTube needs
   // to see the referrer/origin to validate embedded player requests (Error 153 fix).
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
@@ -122,16 +160,26 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://static.cloudflareinsights.com", "https://challenges.cloudflare.com"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://fonts.cdnfonts.com", "https://cdn.jsdelivr.net"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://fonts.cdnfonts.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://fonts.cdnfonts.com", "data:"],
       imgSrc: ["'self'", "data:", "blob:", "https://img.youtube.com", "https://i.ytimg.com", "https://*.ytimg.com", "https://*.youtube.com", "https://*.vimeocdn.com", "https://graph.facebook.com", "https://*.dailymotion.com", "https://s1.dmcdn.net", "https://*.fbcdn.net", "https://*.cdninstagram.com"],
-      connectSrc: ["'self'", "blob:", "wss:", "https://*.trycloudflare.com", "https://www.youtube.com", "https://*.youtube.com", "https://*.googlevideo.com", "https://vimeo.com", "https://api.vimeo.com", "https://cloudflareinsights.com", "https://*.cloudflareinsights.com", "https://challenges.cloudflare.com"],
+      connectSrc: ["'self'", "blob:", ...allowedWsOrigins, "https://www.youtube.com", "https://*.youtube.com", "https://*.googlevideo.com", "https://vimeo.com", "https://api.vimeo.com", "https://cloudflareinsights.com", "https://*.cloudflareinsights.com", "https://challenges.cloudflare.com"],
       mediaSrc: ["'self'", "data:", "blob:", "https://*.youtube.com", "https://*.vimeo.com", "https://*.googlevideo.com"],
-      frameSrc: ["'self'", "https://*.youtube.com", "https://*.vimeo.com", "https://*.facebook.com", "https://challenges.cloudflare.com", ...[configuredZoomFrameOrigin(process.env)].filter(Boolean)],
+      frameSrc: ["'self'", "https://*.youtube.com", "https://*.vimeo.com", "https://*.facebook.com", "https://challenges.cloudflare.com", ...[zoomFrameOrigin].filter(Boolean)],
       workerSrc: ["'self'", "blob:"],
     },
   },
 }));
+
+// Restrict browser hardware/powerful features; allow Zoom frame origin only where needed
+const mediaPermissionAllowlist = zoomFrameOrigin ? `(self "${zoomFrameOrigin}")` : '(self)';
+app.use((_req, res, next) => {
+  res.setHeader(
+    'Permissions-Policy',
+    `camera=${mediaPermissionAllowlist}, microphone=${mediaPermissionAllowlist}, display-capture=${mediaPermissionAllowlist}, fullscreen=${mediaPermissionAllowlist}, geolocation=(), payment=(), usb=()`
+  );
+  next();
+});
 
 // Image Proxy to bypass CSP for external thumbnails
 // Allowed CDN domain suffixes — broad enough for major platforms
@@ -455,7 +503,8 @@ const apiLimiter = rateLimit({
 // Apply rate limiter specifically to /api routes
 app.use(['/api', '/bfi-classroom/api'], apiLimiter);
 
-app.use(cors(corsOptions));
+// Scope CORS strictly to API routes so HTML/static responses never emit Access-Control-Allow-Credentials
+app.use(['/api', '/bfi-classroom/api'], cors(corsOptions));
 
 // Preserve the exact signed payload; mount before the generic JSON parser.
 app.use('/api/zoom-webhook', createZoomWebhookRouter(db));
@@ -759,7 +808,19 @@ io.on('connection', (socket) => {
   socket.emit('online_users_list', Array.from(userConnections.keys()));
 
   socket.on('new_post', (payload) => {
-    socket.broadcast.emit('new_post', payload);
+    if (!payload || typeof payload !== 'object') {
+      socket.broadcast.emit('new_post');
+      return;
+    }
+    const allowedActions = new Set(['delete', 'pin', 'create', 'update']);
+    const sanitized = {};
+    if (typeof payload.action === 'string' && allowedActions.has(payload.action)) {
+      sanitized.action = payload.action;
+    }
+    if (payload.postId !== undefined && Number.isFinite(Number(payload.postId))) {
+      sanitized.postId = Number(payload.postId);
+    }
+    socket.broadcast.emit('new_post', Object.keys(sanitized).length > 0 ? sanitized : undefined);
   });
   
   // WebRTC Signaling Events
@@ -947,18 +1008,34 @@ app.get('/', (req, res) => {
   res.redirect('/bfi-classroom');
 });
 
+// Serve RFC 9116 security.txt explicitly (express.static ignores dotfiles by default)
+app.get(['/.well-known/security.txt', '/bfi-classroom/.well-known/security.txt'], (_req, res) => {
+  const securityTxt = path.join(clientBuildPath, '.well-known', 'security.txt');
+  if (!fs.existsSync(securityTxt)) {
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  return res.type('text/plain; charset=utf-8').sendFile(securityTxt);
+});
+
 app.use('/bfi-classroom/assets', express.static(clientAssetsPath));
 app.use('/bfi-classroom', express.static(clientBuildPath, { redirect: false }));
 app.use(express.static(clientBuildPath));
 
+const NON_SPA_FILE_EXT_REGEX = /\.(?:txt|xml|json|zip|tar|gz|rar|7z|bak|sql|sqlite|db|log|env|ini|conf|cfg|yml|yaml|toml|php|asp|aspx|jsp|sh|bat|ps1|py|rb|pl|cgi|js|mjs|cjs|ts|tsx|jsx|css|scss|map|md|html|htm|svg|png|jpg|jpeg|gif|webp|ico|woff|woff2|ttf|eot|pdf|doc|docx|xls|xlsx|key|pem|crt|p12|pfx|old|swp|orig)$/i;
+
 const serveSpaIndex = (req, res) => {
-  const urlParts = (req.path || '').split('/');
+  const reqPath = req.path || '';
+  const urlParts = reqPath.split('/');
   if (urlParts.some((part) => part.startsWith('.') && part.length > 1)) {
-    return res.status(404).send('Not Found');
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  const baseName = urlParts[urlParts.length - 1] || '';
+  if (NON_SPA_FILE_EXT_REGEX.test(baseName)) {
+    return res.status(404).type('text/plain').send('Not Found');
   }
   const indexHtml = path.join(clientBuildPath, 'index.html');
   if (!fs.existsSync(indexHtml)) {
-    return res.status(404).send('Not Found');
+    return res.status(404).type('text/plain').send('Not Found');
   }
   return res.sendFile('index.html', { root: clientBuildPath }, (err) => {
     if (err && !res.headersSent) res.status(404).end();
