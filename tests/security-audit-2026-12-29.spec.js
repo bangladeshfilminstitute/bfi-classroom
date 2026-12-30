@@ -135,4 +135,60 @@ describe('Security Audit Report Fixes Verification (2026-12-29)', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test('server.js sets Cache-Control: no-store on /api routes', () => {
+    assert.match(
+      serverSrc,
+      /res\.setHeader\('Cache-Control',\s*'no-store, no-cache, must-revalidate, private'\);/
+    );
+    assert.match(
+      serverSrc,
+      /res\.setHeader\('Pragma',\s*'no-cache'\);/
+    );
+  });
+
+  test('server.js global error handler returns 400 for malformed JSON and 413 for oversized payloads', () => {
+    assert.match(serverSrc, /err\.type === 'entity\.parse\.failed'/);
+    assert.match(serverSrc, /err instanceof SyntaxError && err\.status === 400 && 'body' in err/);
+    assert.match(serverSrc, /res\.status\(400\)\.json\(\{\s*error:\s*'Invalid JSON payload'\s*\}\)/);
+    assert.match(serverSrc, /err\.type === 'entity\.too\.large'/);
+    assert.match(serverSrc, /res\.status\(413\)\.json\(\{\s*error:\s*'Payload too large'\s*\}\)/);
+  });
+
+  test('malformed JSON payload returns HTTP 400 instead of 500 at runtime', async () => {
+    const app = express();
+    app.use(express.json({ limit: '10kb' }));
+    app.post('/echo', (req, res) => res.json(req.body));
+    app.use((err, _req, res, _next) => {
+      if (err && (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400 && 'body' in err))) {
+        return res.status(400).json({ error: 'Invalid JSON payload' });
+      }
+      if (err && err.type === 'entity.too.large') {
+        return res.status(413).json({ error: 'Payload too large' });
+      }
+      return res.status(500).json({ error: 'Internal server error' });
+    });
+
+    const server = await new Promise((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${server.address().port}/echo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{"broken":',
+      });
+      assert.equal(res.status, 400);
+      const data = await res.json();
+      assert.deepEqual(data, { error: 'Invalid JSON payload' });
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  test('AdminManagement.jsx keeps sudo_token in memory and never stores it in sessionStorage', () => {
+    const adminMgmtSrc = fs.readFileSync(path.join(root, 'src', 'pages', 'admin', 'AdminManagement.jsx'), 'utf8');
+    assert.doesNotMatch(adminMgmtSrc, /sessionStorage[\s\S]{0,40}sudo_token/);
+    assert.doesNotMatch(adminMgmtSrc, /sudo_token/);
+  });
 });

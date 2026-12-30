@@ -506,6 +506,13 @@ app.use(['/api', '/bfi-classroom/api'], apiLimiter);
 // Scope CORS strictly to API routes so HTML/static responses never emit Access-Control-Allow-Credentials
 app.use(['/api', '/bfi-classroom/api'], cors(corsOptions));
 
+// Prevent browser/proxy caching of API responses (OWASP cache-control hardening)
+app.use(['/api', '/bfi-classroom/api'], (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  next();
+});
+
 // Preserve the exact signed payload; mount before the generic JSON parser.
 app.use('/api/zoom-webhook', createZoomWebhookRouter(db));
 app.use('/bfi-classroom/api/zoom-webhook', createZoomWebhookRouter(db));
@@ -1049,6 +1056,12 @@ app.get(/^\/.*$/, serveSpaIndex);
 
 // Global Error Handler
 app.use((err, req, res, _next) => {
+  if (err && (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400 && 'body' in err))) {
+    return res.status(400).json({ error: 'Invalid JSON payload' });
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload too large' });
+  }
   console.error('Unhandled Error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });

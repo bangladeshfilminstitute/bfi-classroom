@@ -99,7 +99,7 @@ export default function AdminManagement() {
   const [sudoPassword, setSudoPassword] = useState('');
   const [sudoError, setSudoError] = useState('');
   const [pendingAction, setPendingAction] = useState(null);
-  const [sudoToken, setSudoToken] = useState(() => sessionStorage.getItem('sudo_token') || '');
+  const [sudoToken, setSudoToken] = useState('');
 
   // Add Administrator Modal State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -227,7 +227,6 @@ export default function AdminManagement() {
       }
 
       setSudoToken(data.sudoToken);
-      sessionStorage.setItem('sudo_token', data.sudoToken);
       setShowSudoModal(false);
       setSudoPassword('');
 
@@ -317,7 +316,6 @@ export default function AdminManagement() {
         if (!vRes.ok) throw new Error(vData.error || 'Sudo password verification failed');
         headers['X-Sudo-Token'] = vData.sudoToken;
         setSudoToken(vData.sudoToken);
-        sessionStorage.setItem('sudo_token', vData.sudoToken);
       } else if (sudoToken) {
         headers['X-Sudo-Token'] = sudoToken;
       }
@@ -377,7 +375,6 @@ export default function AdminManagement() {
         if (!vRes.ok) throw new Error(vData.error || 'Sudo password verification failed');
         headers['X-Sudo-Token'] = vData.sudoToken;
         setSudoToken(vData.sudoToken);
-        sessionStorage.setItem('sudo_token', vData.sudoToken);
       } else if (sudoToken) {
         headers['X-Sudo-Token'] = sudoToken;
       }
@@ -432,7 +429,6 @@ export default function AdminManagement() {
         if (!vRes.ok) throw new Error(vData.error || 'Sudo password verification failed');
         headers['X-Sudo-Token'] = vData.sudoToken;
         setSudoToken(vData.sudoToken);
-        sessionStorage.setItem('sudo_token', vData.sudoToken);
       } else if (sudoToken) {
         headers['X-Sudo-Token'] = sudoToken;
       }
@@ -487,7 +483,6 @@ export default function AdminManagement() {
         if (!vRes.ok) throw new Error(vData.error || 'Sudo password verification failed');
         headers['X-Sudo-Token'] = vData.sudoToken;
         setSudoToken(vData.sudoToken);
-        sessionStorage.setItem('sudo_token', vData.sudoToken);
       } else if (sudoToken) {
         headers['X-Sudo-Token'] = sudoToken;
       }
