@@ -70,6 +70,7 @@ import data from '@emoji-mart/data';
 import { Picker } from 'emoji-mart';
 import GifPicker from '../components/GifPicker';
 import { MessageWithLinks } from '../components/LinkPreview';
+import { getAccessToken } from '../utils/tokenStore';
 
 
 const NativeEmojiPicker = React.memo(({ onEmojiSelect, theme }) => {
@@ -509,11 +510,11 @@ export default function Inbox() {
         setHasBroadcastPermission(false);
         return;
       }
-      const token = localStorage.getItem('token');
-      if (!token) return;
+      const token = getAccessToken();
       try {
         const response = await fetch('/api/admin/broadcast/my-permission', {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
         });
         if (response.ok) {
           const data = await response.json();
@@ -531,7 +532,7 @@ export default function Inbox() {
 
   useEffect(() => {
     if (quickBroadcastOpen && batches.length === 0) {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       fetch('/api/admin/batches', {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -568,7 +569,7 @@ export default function Inbox() {
       return;
     }
     setQuickSending(true);
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     try {
       // 1. Create draft
       const draftRes = await fetch('/api/admin/broadcast', {
@@ -1083,7 +1084,7 @@ export default function Inbox() {
       const response = await apiFetch('/api/inbox/messages/upload', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
         body: formData,
       });
@@ -1666,12 +1667,12 @@ export default function Inbox() {
   }, [mutedChats]);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token || !currentUser?.id) return undefined;
+    const token = getAccessToken();
+    if (!currentUser?.id) return undefined;
 
     const socket = io(socketUrl, {
       withCredentials: true,
-      auth: { token },
+      auth: token ? { token } : undefined,
     });
 
     socket.on('inbox:message', async (message) => {
@@ -1963,7 +1964,7 @@ export default function Inbox() {
       try {
         setSearchingSidebarUsers(true);
         const response = await apiFetch(`/api/inbox/users?q=${encodeURIComponent(query)}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
           signal: controller.signal,
         });
 
@@ -2000,7 +2001,7 @@ export default function Inbox() {
       try {
         setSearchingGlobalMessages(true);
         const response = await apiFetch(`/api/inbox/search-messages?q=${encodeURIComponent(query)}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
           signal: controller.signal,
         });
 
@@ -2037,7 +2038,7 @@ export default function Inbox() {
         const query = userSearch.trim();
         const url = query ? `/api/inbox/users?q=${encodeURIComponent(query)}` : '/api/inbox/users';
         const response = await apiFetch(url, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
           signal: controller.signal,
         });
 
@@ -2144,7 +2145,7 @@ export default function Inbox() {
           }
 
           const response = await fetch(fileUrl, {
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+            headers: { Authorization: `Bearer ${getAccessToken()}` },
           });
           if (response.status === 204 || !response.ok) {
             if (!cancelled) {
@@ -2192,7 +2193,7 @@ export default function Inbox() {
       if (!options.silent) setLoading(true);
 
       const response = await apiFetch('/api/inbox/conversations', {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
       });
 
       if (!response.ok) {
@@ -2269,7 +2270,7 @@ export default function Inbox() {
     try {
       const markAsRead = options.markAsRead ?? !options.silent;
       const response = await apiFetch(`/api/inbox/messages/${chat.other_user_id}?markAsRead=${markAsRead ? 'true' : 'false'}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
       });
 
       if (response.ok) {
@@ -2485,7 +2486,7 @@ export default function Inbox() {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
+            Authorization: `Bearer ${getAccessToken()}`,
           },
           body: JSON.stringify({ content: encryptedContent }),
         });
@@ -2505,7 +2506,7 @@ export default function Inbox() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify(payload),
       });
@@ -2593,7 +2594,7 @@ export default function Inbox() {
         const response = await apiFetch('/api/inbox/messages/upload', {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
+            Authorization: `Bearer ${getAccessToken()}`,
           },
           body: formData,
         });
@@ -2673,7 +2674,7 @@ export default function Inbox() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({
           receiver_id: activeChat.other_user_id,
@@ -2736,7 +2737,7 @@ export default function Inbox() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify(payload),
       });
@@ -2860,7 +2861,7 @@ export default function Inbox() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({ reaction: nextReaction }),
       });
@@ -2921,7 +2922,7 @@ export default function Inbox() {
         try {
           const response = await apiFetch(`/api/inbox/messages/${message.id}?mode=${mode}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+            headers: { Authorization: `Bearer ${getAccessToken()}` },
           });
 
           const data = await readJson(response);
@@ -2974,7 +2975,7 @@ export default function Inbox() {
     try {
       const response = await apiFetch(url, {
         method,
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
       });
 
       const data = await readJson(response);
@@ -3002,7 +3003,7 @@ export default function Inbox() {
         try {
           const response = await apiFetch(`/api/inbox/messages/${message.id}/report`, {
             method: 'POST',
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+            headers: { Authorization: `Bearer ${getAccessToken()}` },
           });
 
           const data = await readJson(response);
@@ -3031,7 +3032,7 @@ export default function Inbox() {
           setDeletingConversation(true);
           const response = await apiFetch(`/api/inbox/conversations/${activeChat.other_user_id}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+            headers: { Authorization: `Bearer ${getAccessToken()}` },
           });
 
           const data = await readJson(response);
@@ -3142,7 +3143,7 @@ export default function Inbox() {
            originalFileName = decryptedAttachmentUrls[forwardingMessage.id]?.name || 'forwarded_file';
         } else if (forwardingMessage.attachment_type && forwardingMessage.attachment_type.startsWith('e2e-file:')) {
            const fileUrl = getAttachmentFileUrl(forwardingMessage.attachment_url);
-           const res = await fetch(fileUrl, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
+           const res = await fetch(fileUrl, { headers: { Authorization: `Bearer ${getAccessToken()}` } });
            if (res.ok) {
              const role = normalizeUserId(forwardingMessage.sender_id) === normalizeUserId(currentUser.id) ? 'sender' : 'receiver';
              const decryptedBuffer = await decryptFileE2E(await res.text(), getMyPrivateKey(), role);
@@ -3191,7 +3192,7 @@ export default function Inbox() {
           
           const uploadRes = await apiFetch('/api/inbox/upload', {
             method: 'POST',
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+            headers: { Authorization: `Bearer ${getAccessToken()}` },
             body: formData,
           });
           
@@ -3227,7 +3228,7 @@ export default function Inbox() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify(payload),
       });

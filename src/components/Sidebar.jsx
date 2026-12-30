@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import './Sidebar.css';
 import GlobalSearch from './GlobalSearch';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function Sidebar({ isNotifOpen, setIsNotifOpen }) {
   const { currentUser, logout, notificationPreferences, refreshNotificationPreferences } = useAuth();
@@ -81,7 +82,7 @@ export default function Sidebar({ isNotifOpen, setIsNotifOpen }) {
   const unreadBadgeLabel = unreadInboxCount > 99 ? '99+' : `${unreadInboxCount}`;
 
   const fetchUnreadInboxCount = async () => {
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     if (!token) {
       setUnreadInboxCount(0);
       return;
@@ -104,11 +105,11 @@ export default function Sidebar({ isNotifOpen, setIsNotifOpen }) {
   };
 
   const fetchUnreadNotificationCount = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
+    const token = getAccessToken();
     try {
       const res = await fetch('/api/notifications/unread-count', {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (res.ok) {
         const data = await res.json();
@@ -125,11 +126,11 @@ export default function Sidebar({ isNotifOpen, setIsNotifOpen }) {
       setUnreadReportCount(0);
       return;
     }
-    const token = localStorage.getItem('token');
-    if (!token) return;
+    const token = getAccessToken();
     try {
       const response = await fetch('/api/reports/admin/unread-count', {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (response.ok) {
         const data = await response.json();
@@ -145,11 +146,11 @@ export default function Sidebar({ isNotifOpen, setIsNotifOpen }) {
       setHasBroadcastPermission(false);
       return;
     }
-    const token = localStorage.getItem('token');
-    if (!token) return;
+    const token = getAccessToken();
     try {
       const response = await fetch('/api/admin/broadcast/my-permission', {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (response.ok) {
         const data = await response.json();
@@ -196,12 +197,12 @@ export default function Sidebar({ isNotifOpen, setIsNotifOpen }) {
   }, [currentUser?.id]);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token || !currentUser?.id) return undefined;
+    const token = getAccessToken();
+    if (!currentUser?.id) return undefined;
 
     const socket = io(socketUrl, {
       withCredentials: true,
-      auth: { token },
+      auth: token ? { token } : undefined,
     });
 
     socket.on('inbox:message', (message) => {

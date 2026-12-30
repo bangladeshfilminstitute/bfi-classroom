@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Check, Trash2, Megaphone, Users, User, X, FileText, File, Music, Video, Paperclip, Image as ImageIcon } from 'lucide-react';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import './NotificationPanel.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 const parseAttachment = (value) => {
   if (!value) return null;
@@ -66,7 +67,7 @@ export default function NotificationPanel({ isOpen, onClose }) {
   const fetchNotifications = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch('/api/notifications', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -88,7 +89,7 @@ export default function NotificationPanel({ isOpen, onClose }) {
 
   const fetchUnreadCount = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       if (!token) return;
       const res = await fetch('/api/notifications/unread-count', {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -105,7 +106,7 @@ export default function NotificationPanel({ isOpen, onClose }) {
 
   const markAsRead = async (id, link) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       await fetch(`/api/notifications/${id}/read`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -130,7 +131,7 @@ export default function NotificationPanel({ isOpen, onClose }) {
 
   const markAllAsRead = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       await fetch('/api/notifications/read-all', {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }

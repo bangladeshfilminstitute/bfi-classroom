@@ -5,11 +5,12 @@ import {
 } from 'lucide-react';
 import { useModal } from '../../components/BFIModal';
 import './BatchFeeManager.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const API_BASE = '/api/admin';
 
 async function apiFetch(endpoint, options = {}) {
-  const token = localStorage.getItem('token');
+  const token = getAccessToken();
   const res = await fetch(`${API_BASE}${endpoint}`, {
     headers: {
       Authorization: `Bearer ${token}`,

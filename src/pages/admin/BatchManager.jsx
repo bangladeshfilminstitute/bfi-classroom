@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import './BatchManager.css';
 import BatchFormModal from '../../components/admin/BatchFormModal';
+import { getAccessToken } from '../../utils/tokenStore';
 
 // Helpers
 const formatNumber = (n) => {
@@ -195,7 +196,7 @@ export default function BatchManager() {
     setAutomationResult(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/batches/run-automation', {
         method: 'POST',
         headers: {
@@ -235,7 +236,7 @@ export default function BatchManager() {
       } else if (!isBackground && allBatches.length === 0) {
         setLoading(true);
       }
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const params = new URLSearchParams();
       params.set('page', targetPage.toString());
       params.set('limit', '24');
@@ -360,7 +361,7 @@ export default function BatchManager() {
   // Fetch all defined courses from CourseMaker
   const fetchCourseDefinitions = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch('/api/admin/course-definitions', {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -407,7 +408,7 @@ export default function BatchManager() {
   const fetchBatchDetailsData = async (id) => {
     try {
       setDetailsLoading(true);
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       
       const [detailsRes, studentsRes, progressRes] = await Promise.all([
         fetch(`/api/admin/batches/${id}`, { headers: { 'Authorization': `Bearer ${token}` } }),
@@ -466,7 +467,7 @@ export default function BatchManager() {
   const confirmArchive = async (batchId) => {
     try {
       setActionLoading(true);
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/batches/${batchId}`, {
         method: 'PATCH',
         headers: {
@@ -515,7 +516,7 @@ export default function BatchManager() {
   const confirmDelete = async (batchId) => {
     try {
       setActionLoading(true);
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/batches/${batchId}`, {
         method: 'DELETE',
         headers: {
@@ -557,7 +558,7 @@ export default function BatchManager() {
     setAssignLoading(true);
     setSelectedStudentsToAssign([]);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/batches/${selectedBatchId}/available-students`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -576,7 +577,7 @@ export default function BatchManager() {
   const handleAssignSubmit = async () => {
     if (selectedStudentsToAssign.length === 0) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/batches/${selectedBatchId}/students`, {
         method: 'POST',
         headers: {
@@ -613,7 +614,7 @@ export default function BatchManager() {
       `Remove ${studentName} from this batch?`,
       async () => {
         try {
-          const token = localStorage.getItem('token');
+          const token = getAccessToken();
           const res = await fetch(`/api/admin/batches/${resolvedBatchId}/students/${studentId}`, {
             method: 'DELETE',
             headers: { 'Authorization': `Bearer ${token}` }

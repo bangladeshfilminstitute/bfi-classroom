@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Flag, LoaderCircle, Paperclip, Upload, X } from 'lucide-react';
 import { compressImage } from '../utils/imageCompressor';
 import './ReportFormModal.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function ReportFormModal({
   open,
@@ -83,7 +84,7 @@ export default function ReportFormModal({
     try {
       const response = await fetch('/api/reports/upload-screenshot', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
         body: formData,
       });
       const data = await response.json().catch(() => ({}));

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import NotificationPreferences from '../components/NotificationPreferences';
 import AuthenticatorQRCode from '../components/AuthenticatorQRCode';
+import { getAccessToken } from '../utils/tokenStore';
 
 // Searchable metadata for each settings section
 const SECTIONS_META = [
@@ -62,7 +63,7 @@ export default function Settings() {
     try {
       const res = await fetch('/api/auth/mfa/status', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
       });
       if (res.ok) {
@@ -138,7 +139,7 @@ export default function Settings() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({ password: mfaPassword }),
       });
@@ -165,7 +166,7 @@ export default function Settings() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({
           password: mfaReplaceMethod === 'password' ? mfaPassword : undefined,
@@ -195,7 +196,7 @@ export default function Settings() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({ code: mfaVerificationCode.trim() }),
       });
@@ -223,7 +224,7 @@ export default function Settings() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({
           password: mfaPassword || undefined,
@@ -311,7 +312,7 @@ export default function Settings() {
         setUsernameStatus({ state: 'checking', message: 'Checking username...' });
         const res = await fetch(`/api/auth/check-username?username=${encodeURIComponent(username)}`, {
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            'Authorization': `Bearer ${getAccessToken()}`,
           },
           signal: controller.signal,
         });
@@ -358,7 +359,7 @@ export default function Settings() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify(passwords),
       });
@@ -388,7 +389,7 @@ export default function Settings() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({
           username: nameForm.username,

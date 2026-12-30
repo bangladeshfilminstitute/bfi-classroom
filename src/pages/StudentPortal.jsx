@@ -5,6 +5,7 @@ import { Award, Film, BookOpen, Download, CheckCircle, CalendarCheck, FileText, 
 import { io } from 'socket.io-client';
 import { resolveFeeAccounting, isCourseFeeUnpaid } from '../utils/feeUtils';
 import StudentJourney from '../components/StudentJourney';
+import { getAccessToken } from '../utils/tokenStore';
 
 const getStatusBadgeStyle = (status) => {
   switch (status) {
@@ -82,8 +83,8 @@ export default function StudentPortal() {
     
     // Real-time progression listener instead of polling
     const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
-    const token = localStorage.getItem('token');
-    const socket = io(socketUrl, { auth: { token }, transports: ['websocket', 'polling'] });
+    const token = getAccessToken();
+    const socket = io(socketUrl, { withCredentials: true, auth: token ? { token } : undefined, transports: ['websocket', 'polling'] });
     
     socket.on('progression_updated', (payload) => {
       const currentId = currentUserRef.current;
@@ -103,7 +104,7 @@ export default function StudentPortal() {
   const fetchProfile = async () => {
     try {
       const res = await fetch('/api/student/profile', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();

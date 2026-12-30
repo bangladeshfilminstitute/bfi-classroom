@@ -4,6 +4,7 @@ import SkeletonLoader from '../components/SkeletonLoader';
 import { Mail, Award } from 'lucide-react';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import './Registry.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function InstructorDirectory() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ export default function InstructorDirectory() {
       setLoading(true);
       try {
         const res = await fetch('/api/registry/teachers', {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          headers: { Authorization: `Bearer ${getAccessToken()}` }
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);

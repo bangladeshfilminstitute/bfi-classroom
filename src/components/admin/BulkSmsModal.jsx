@@ -3,6 +3,7 @@ import {
   X, Send, MessageSquare, Users, CheckCircle2,
   XCircle, Loader2, ChevronDown, ChevronUp, AlertCircle, Smartphone
 } from 'lucide-react';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const MAX_SMS_PARTS  = 5;
 
@@ -86,7 +87,7 @@ export default function BulkSmsModal({ recipients, onClose }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({
           recipients: recipients.map(r => ({ name: r.name, phone: r.phone })),

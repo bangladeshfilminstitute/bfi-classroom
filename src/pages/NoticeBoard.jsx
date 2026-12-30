@@ -12,6 +12,7 @@ import "yet-another-react-lightbox/styles.css";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
 import DownloadPlugin from "yet-another-react-lightbox/plugins/download";
+import { getAccessToken } from '../utils/tokenStore';
 
 const parseServerDate = (dateStr) => {
   if (!dateStr) return null;
@@ -578,8 +579,8 @@ export default function NoticeBoard() {
 
     // Connect socket for real-time updates
     const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
-    const token = localStorage.getItem('token');
-    const socket = io(socketUrl, { auth: { token }, transports: ['websocket', 'polling'] });
+    const token = getAccessToken();
+    const socket = io(socketUrl, { withCredentials: true, auth: token ? { token } : undefined, transports: ['websocket', 'polling'] });
     socketRef.current = socket;
 
     socket.on('new_announcement', () => {
@@ -651,7 +652,7 @@ export default function NoticeBoard() {
 
     try {
       const res = await fetch('/api/student/notices', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const json = await res.json();

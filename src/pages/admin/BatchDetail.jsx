@@ -27,6 +27,7 @@ import SessionChanges from '../../components/admin/SessionChanges';
 import BatchAttendanceSheet from '../../components/admin/BatchAttendanceSheet';
 import { useAuth } from '../../context/AuthContext';
 import { resolveFeeAccounting, isCourseFeeUnpaid, resolveEnrollmentFinancialsClient } from '../../utils/feeUtils';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const hasPendingDueOrPartialPayment = (course) => isCourseFeeUnpaid(course);
 import { getOrdinalSuffix } from '../../utils/formatUtils';
@@ -530,7 +531,7 @@ export default function BatchDetail() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ 
           course_id: enrollmentId, 
@@ -615,7 +616,7 @@ export default function BatchDetail() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(academicFormData)
       });
@@ -654,7 +655,7 @@ export default function BatchDetail() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(phase2FormData)
       });
@@ -698,7 +699,7 @@ export default function BatchDetail() {
   const handleDeleteStudent = async (studentId) => {
     setConfirmConfig(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/students/${studentId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -719,7 +720,7 @@ export default function BatchDetail() {
 
   const fetchTransitions = async (resolvedId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
       const res = await fetch(`/api/admin/batches/${resolvedId}/transitions`, { headers });
       if (res.ok) {
@@ -744,7 +745,7 @@ export default function BatchDetail() {
     if (!batchData) return;
     setAutomationRunning(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/batches/run-automation', {
         method: 'POST',
         headers: {
@@ -783,7 +784,7 @@ export default function BatchDetail() {
 
   const fetchStudents = async (resolvedId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
       const res = await fetch(`/api/admin/batches/${resolvedId}/students`, { headers });
       if (res.ok) {
@@ -797,7 +798,7 @@ export default function BatchDetail() {
 
   const fetchProgress = async (resolvedId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
       const res = await fetch(`/api/admin/batches/${resolvedId}/progress`, { headers });
       if (res.ok) {
@@ -811,7 +812,7 @@ export default function BatchDetail() {
   const handleAdmitPhase2 = async (studentId, studentName) => {
     if (!batchData) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/batches/${batchData.id}/students/${studentId}/admit-phase2`, {
         method: 'POST',
         headers: {
@@ -845,7 +846,7 @@ export default function BatchDetail() {
 
   const fetchRoutineCatalogs = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
       const [sRes, tRes] = await Promise.all([
         fetch('/api/admin/custom-subjects', { headers }),
@@ -869,7 +870,7 @@ export default function BatchDetail() {
     try {
       setLoading(true);
       setError('');
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
 
       const [batchRes, progressRes, studentsRes, transitionsRes] = await Promise.all([
@@ -1061,7 +1062,7 @@ export default function BatchDetail() {
     try {
       setRoutineSaving(true);
       setRoutineError('');
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/course-definitions/${batchData.course_definition.id}/routine`, {
         method: 'PUT',
         headers: {
@@ -1111,7 +1112,7 @@ export default function BatchDetail() {
     try {
       setRoutineSaving(true);
       setRoutineError('');
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/course-definitions/${batchData.course_definition.id}/routine`, {
         method: 'PUT',
         headers: {
@@ -1152,7 +1153,7 @@ export default function BatchDetail() {
 
   const confirmRemoveStudent = async (studentId, studentName) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/batches/${batchData.id}/students/${studentId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

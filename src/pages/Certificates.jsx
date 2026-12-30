@@ -4,6 +4,7 @@ import { downloadCertificatePdf } from '../utils/certificates';
 import { useModal } from '../components/BFIModal';
 import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function Certificates() {
   const { currentUser } = useAuth();
@@ -17,8 +18,8 @@ export default function Certificates() {
     fetchCertificates();
 
     const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
-    const token = localStorage.getItem('token');
-    const socket = io(socketUrl, { auth: { token }, transports: ['websocket', 'polling'] });
+    const token = getAccessToken();
+    const socket = io(socketUrl, { withCredentials: true, auth: token ? { token } : undefined, transports: ['websocket', 'polling'] });
 
     socket.on('progression_updated', (payload) => {
       if (payload.bulk || String(payload.studentId) === String(currentUser?.id)) {
@@ -34,7 +35,7 @@ export default function Certificates() {
   const fetchCertificates = async () => {
     try {
       const res = await fetch('/api/certification/my-certificates', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -62,7 +63,7 @@ export default function Certificates() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
+            'Authorization': `Bearer ${getAccessToken()}`
           },
           body: JSON.stringify({
             courseName: cert.courseName,

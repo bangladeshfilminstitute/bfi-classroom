@@ -18,6 +18,8 @@
  *      claim session expiration.
  */
 
+import { getAccessToken, setAccessToken, clearAccessToken } from './tokenStore';
+
 export class SessionExpiredError extends Error {
   constructor(message = 'Session expired. Please sign in again.') {
     super(message);
@@ -66,7 +68,7 @@ async function executeRefreshHttpCall() {
 
   if (response.status === 401 || response.status === 403) {
     // Session is dead on the server
-    localStorage.removeItem('token');
+    clearAccessToken();
     localStorage.setItem('bfi_session_dead', 'true');
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.setItem('bfi_session_expired', 'true');
@@ -118,7 +120,7 @@ async function executeRefreshHttpCall() {
   }
 
   const now = Date.now();
-  localStorage.setItem('token', data.token);
+  setAccessToken(data.token);
   localStorage.setItem('bfi_token_refreshed_at', String(now));
   localStorage.removeItem('bfi_session_dead');
   try {
@@ -168,7 +170,7 @@ export async function refreshAccessToken(failedToken = null) {
   }
 
   // 1. Check if token was refreshed by another request/tab within the last 15 seconds
-  const currentToken = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  const currentToken = getAccessToken();
   const lastRefreshAt = typeof localStorage !== 'undefined' ? parseInt(localStorage.getItem('bfi_token_refreshed_at') || '0', 10) : 0;
   if (currentToken && (!failedToken || currentToken !== failedToken) && Date.now() - lastRefreshAt < 15000) {
     return currentToken;
@@ -185,7 +187,7 @@ export async function refreshAccessToken(failedToken = null) {
     if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
       return navigator.locks.request('bfi_auth_refresh_lock', async () => {
         // Re-check once lock is acquired
-        const tokenNow = localStorage.getItem('token');
+        const tokenNow = getAccessToken();
         const refreshedAt = parseInt(localStorage.getItem('bfi_token_refreshed_at') || '0', 10);
         if (tokenNow && (!failedToken || tokenNow !== failedToken) && Date.now() - refreshedAt < 15000) {
           return tokenNow;
@@ -217,7 +219,7 @@ export async function refreshAccessToken(failedToken = null) {
         for (let i = 0; i < 60; i++) {
           await new Promise((resolve) => setTimeout(resolve, 100));
 
-          const freshToken = localStorage.getItem('token');
+          const freshToken = getAccessToken();
           const freshAt = parseInt(localStorage.getItem('bfi_token_refreshed_at') || '0', 10);
           if (freshToken && (!failedToken || freshToken !== failedToken) && Date.now() - freshAt < 15000) {
             return freshToken;
@@ -249,7 +251,7 @@ export async function refreshAccessToken(failedToken = null) {
         throw new SessionExpiredError('Session has expired.');
       }
 
-      const freshTokenAfterWait = localStorage.getItem('token');
+      const freshTokenAfterWait = getAccessToken();
       const freshAtAfterWait = parseInt(localStorage.getItem('bfi_token_refreshed_at') || '0', 10);
       if (freshTokenAfterWait && (!failedToken || freshTokenAfterWait !== failedToken) && Date.now() - freshAtAfterWait < 15000) {
         return freshTokenAfterWait;
@@ -309,7 +311,7 @@ export async function apiClient(input, init = {}) {
 
   // Inject Bearer token if not already explicitly provided
   const existingAuth = headers.get('Authorization');
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+  const token = getAccessToken();
   if (!existingAuth && token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
@@ -358,6 +360,7 @@ export async function apiClient(input, init = {}) {
       data.code === 'TOKEN_EXPIRED' ||
       data.error === 'Token expired' ||
       data.error === 'jwt expired' ||
+      data.error === 'Access token required' ||
       Boolean(token)
     ) {
       shouldRefresh = true;
@@ -367,9 +370,7 @@ export async function apiClient(input, init = {}) {
   }
 
   if (isRevoked) {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('token');
-    }
+    clearAccessToken();
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.setItem('bfi_session_expired', 'true');
     }
@@ -429,8 +430,8 @@ export async function apiClient(input, init = {}) {
  * after a successful re-login (in AuthContext.login() and AuthContext.verifyMfa()).
  */
 export function clearSession() {
+  clearAccessToken();
   if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem('token');
     localStorage.removeItem('auth_user_cache');
     localStorage.removeItem('bfi_token_refreshed_at');
   }
@@ -449,7 +450,7 @@ if (typeof window !== 'undefined') {
       const authChannel = new BroadcastChannel('bfi_auth_channel');
       authChannel.onmessage = (event) => {
         if (event.data?.type === 'TOKEN_REFRESHED' && event.data.token) {
-          localStorage.setItem('token', event.data.token);
+          setAccessToken(event.data.token);
           localStorage.setItem('bfi_token_refreshed_at', String(event.data.refreshedAt || Date.now()));
         } else if (event.data?.type === 'SESSION_EXPIRED') {
           // A sibling tab's refresh attempt was rejected — mark session dead locally.
@@ -474,13 +475,6 @@ if (typeof window !== 'undefined') {
   // Cross-tab sync fallback for browsers lacking BroadcastChannel
   if (typeof window.addEventListener === 'function') {
     window.addEventListener('storage', (event) => {
-      if (event.key === 'token' && event.newValue) {
-        window.dispatchEvent(
-          new CustomEvent('bfi:token-refreshed', {
-            detail: { token: event.newValue },
-          })
-        );
-      }
       if (event.key === 'bfi_session_dead' && event.newValue) {
         if (typeof sessionStorage !== 'undefined') {
           sessionStorage.setItem('bfi_session_expired', 'true');

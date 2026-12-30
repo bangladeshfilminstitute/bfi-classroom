@@ -6,6 +6,7 @@ import {
   BookOpen, Search, ChevronDown, CheckCircle,
   AlertCircle, Link as LinkIcon, File,
 } from 'lucide-react';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const BATCH_OPTIONS = ['All', '85th', '84th', '83rd', '82nd', '81st', '80th'];
 const COURSE_OPTIONS = [
@@ -148,7 +149,7 @@ export default function CourseMaterialsManager() {
     setFile(selectedFile);
   };
 
-  const token = localStorage.getItem('token');
+  const token = getAccessToken();
   const headers = { Authorization: `Bearer ${token}` };
 
   const BATCH_OPTS = BATCH_OPTIONS.map(b => ({ value: b, label: b === 'All' ? 'All Batches' : `${b} Batch` }));

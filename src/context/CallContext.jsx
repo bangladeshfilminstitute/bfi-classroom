@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { soundManager } from '../utils/AudioSynthesizer';
 import { useModal } from '../components/BFIModal';
+import { getAccessToken } from '../utils/tokenStore';
 
 const CallContext = createContext(null);
 
@@ -144,12 +145,12 @@ export const CallProvider = ({ children }) => {
 
   const postCallLog = useCallback(async (call, status, durationSeconds) => {
     if (!call) return;
-    const token = localStorage.getItem('token');
-    if (!token) return;
+    const token = getAccessToken();
     try {
       await fetch('/api/inbox/call-log', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: token ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } : { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           receiver_id: call.targetId,
           call_type: call.hasVideo ? 'video' : 'audio',
@@ -214,8 +215,8 @@ export const CallProvider = ({ children }) => {
 
   // ── Socket Setup (runs ONCE per user login, never re-runs on state changes) ─
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token || !currentUser?.id) {
+    const token = getAccessToken();
+    if (!currentUser?.id) {
       socketRef.current?.disconnect();
       socketRef.current = null;
       return;
@@ -230,7 +231,7 @@ export const CallProvider = ({ children }) => {
     console.log('[Call] Connecting socket to:', socketUrl);
     const socket = io(socketUrl, {
       withCredentials: true,
-      auth: { token },
+      auth: token ? { token } : undefined,
       transports: ['websocket', 'polling'],
     });
     socketRef.current = socket;

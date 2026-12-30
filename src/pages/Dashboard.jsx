@@ -15,6 +15,7 @@ import { resolveMediaUrl } from '../utils/mediaUtils';
 import PdfViewer from '../components/PdfViewer';
 import ClassTimeline from '../components/ClassTimeline';
 import { useModal } from '../components/BFIModal';
+import { getAccessToken } from '../utils/tokenStore';
 
 const hasPendingDueOrPartialPayment = (course) => {
   if (!course || !course.fee_details) return false;
@@ -751,8 +752,8 @@ export default function Dashboard() {
 
     // Real-time announcement listener
     const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
-    const token = localStorage.getItem('token');
-    const socket = io(socketUrl, { auth: { token }, transports: ['websocket', 'polling'] });
+    const token = getAccessToken();
+    const socket = io(socketUrl, { withCredentials: true, auth: token ? { token } : undefined, transports: ['websocket', 'polling'] });
     socketRef.current = socket;
     socket.on('new_announcement', () => {
       fetchDashboardData();
@@ -831,7 +832,7 @@ export default function Dashboard() {
 
     try {
       const res = await fetch('/api/student/dashboard', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const json = await res.json();

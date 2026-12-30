@@ -41,7 +41,9 @@ export function safeIpKeyGenerator(ip) {
 // JWT Authentication Middleware
 export function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const bearerRaw = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const headerToken = bearerRaw && bearerRaw !== 'null' && bearerRaw !== 'undefined' ? bearerRaw : null;
+  const token = headerToken || req.cookies?.bfi_access_token || null;
 
   if (!token) {
     return res.status(401).json({ error: 'Access token required' });
@@ -365,6 +367,19 @@ export const authLimiter = rateLimit({
   skip: () => process.env.NODE_ENV === 'test' || process.env.IS_TEST_SERVER === 'true',
   keyGenerator: (req) => ipKeyGenerator(req.ip),
   message: { error: 'Too many login attempts. Please try again after 10 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Dedicated limiter for password recovery endpoints: generic responses return HTTP 200,
+// so skipSuccessfulRequests MUST be false for the counter to decrement properly.
+export const passwordResetRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  skipSuccessfulRequests: false,
+  skip: () => process.env.NODE_ENV === 'test' || process.env.IS_TEST_SERVER === 'true',
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  message: { error: 'Too many password reset requests. Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
 });

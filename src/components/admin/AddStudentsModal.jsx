@@ -4,6 +4,7 @@ import {
   AlertTriangle, Loader2, ArrowLeft 
 } from 'lucide-react';
 import './AddStudentsModal.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 export default function AddStudentsModal({ 
   batchId, 
@@ -48,7 +49,7 @@ export default function AddStudentsModal({
 
       const fetchAvailable = async () => {
         try {
-          const token = localStorage.getItem('token');
+          const token = getAccessToken();
           const response = await fetch(`/api/admin/batches/${batchId}/available-students`, {
             headers: {
               'Authorization': `Bearer ${token}`
@@ -129,7 +130,7 @@ export default function AddStudentsModal({
     setIsSubmitting(true);
     setApiError('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/batches/${batchId}/students`, {
         method: 'POST',
         headers: {
@@ -165,7 +166,7 @@ export default function AddStudentsModal({
     setApiError('');
     // Re-fetch available students
     setLoadingAvailable(true);
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     fetch(`/api/admin/batches/${batchId}/available-students`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })

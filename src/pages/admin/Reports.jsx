@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import './Reports.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const STATUS_FILTERS = ['all', 'pending', 'reviewed', 'resolved', 'dismissed'];
 const TYPE_FILTERS = ['all', 'message', 'comment', 'post', 'profile'];
@@ -82,7 +83,7 @@ export default function Reports() {
       if (typeFilter !== 'all') params.set('type', typeFilter);
       if (search.trim()) params.set('search', search.trim());
       const response = await fetch(`/api/reports/admin/all?${params}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Failed to load reports.');
@@ -136,7 +137,7 @@ export default function Reports() {
     let active = true;
     let objectUrl = '';
     fetch(resolveMediaUrl(selectedReport.screenshot_path), {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      headers: { Authorization: `Bearer ${getAccessToken()}` },
     })
       .then((response) => {
         if (!response.ok) throw new Error('Screenshot unavailable');
@@ -182,7 +183,7 @@ export default function Reports() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Authorization: `Bearer ${getAccessToken()}`,
         },
         body: JSON.stringify({ action, admin_note: note }),
       });

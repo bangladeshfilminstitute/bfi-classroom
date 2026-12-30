@@ -10,6 +10,7 @@ import {
   FolderGit2, MessageSquare, ArrowLeft, Info, Link as LinkIcon, Play, Video, Flag,
   Film, X
 } from 'lucide-react';
+import { getAccessToken } from '../utils/tokenStore';
 
 // Custom Ribbon Badge Award Icon
 const LaurelAward = ({ size = 20, style = {} }) => {
@@ -106,7 +107,7 @@ export default function PublicProfile() {
     try {
       if (showLoader) setLoading(true);
       const res = await fetch(`/api/student/profile/${id}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       
       if (!res.ok) {
@@ -173,7 +174,7 @@ export default function PublicProfile() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Bearer ${getAccessToken()}`,
       },
       body: JSON.stringify({
         content_type: 'profile',

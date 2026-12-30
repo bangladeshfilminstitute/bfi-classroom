@@ -17,6 +17,7 @@ import {
   Info
 } from 'lucide-react';
 import './UserHoverCard.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function UserHoverCard({ userId, children, className = '', style = {} }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -42,7 +43,7 @@ export default function UserHoverCard({ userId, children, className = '', style 
     setLoading(true);
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/student/profile/${userId}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        headers: { Authorization: `Bearer ${getAccessToken()}` }
       });
       if (response.ok) {
         const data = await response.json();

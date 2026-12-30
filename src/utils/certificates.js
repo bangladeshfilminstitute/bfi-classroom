@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
+import DOMPurify from 'dompurify';
 
 export { jsPDF };
 
@@ -153,7 +154,7 @@ export async function downloadCertificatePdf(certificate, template = {}, options
       content.style.textAlign = pos.align || 'center';
       content.style.lineHeight = '1.5';
       content.style.wordBreak = 'break-word';
-      content.innerHTML = textContent;
+      content.innerHTML = DOMPurify.sanitize(textContent);
       box.appendChild(content);
     } else {
       box.style.alignItems = 'center';

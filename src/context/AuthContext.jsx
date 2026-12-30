@@ -6,6 +6,7 @@ import {
   getOrGenerateKeyPair,
 } from '../utils/e2eCrypto';
 import apiClient, { refreshAccessToken } from '../utils/apiClient';
+import { getAccessToken, setAccessToken, clearAccessToken } from '../utils/tokenStore';
 
 const AuthContext = createContext();
 const AUTH_USER_CACHE_KEY = 'auth_user_cache';
@@ -72,25 +73,21 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      const cachedUser = localStorage.getItem(AUTH_USER_CACHE_KEY) || localStorage.getItem('user');
-      if (cachedUser) {
-        try {
-          const parsed = JSON.parse(cachedUser);
-          // Normalize: ensure profile_picture is always set (API returns camelCase profilePicture)
-          if (parsed.profilePicture && !parsed.profile_picture) {
-            parsed.profile_picture = parsed.profilePicture;
-          }
-          setCurrentUser(parsed);
-        } catch {
-          localStorage.removeItem(AUTH_USER_CACHE_KEY);
+    const cachedUser = localStorage.getItem(AUTH_USER_CACHE_KEY) || localStorage.getItem('user');
+    if (cachedUser) {
+      try {
+        const parsed = JSON.parse(cachedUser);
+        // Normalize: ensure profile_picture is always set (API returns camelCase profilePicture)
+        if (parsed.profilePicture && !parsed.profile_picture) {
+          parsed.profile_picture = parsed.profilePicture;
         }
+        setCurrentUser(parsed);
+      } catch {
+        localStorage.removeItem(AUTH_USER_CACHE_KEY);
       }
-      fetchUser(token);
-    } else {
-      setLoading(false);
     }
+    const token = getAccessToken();
+    fetchUser(token, Boolean(cachedUser));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -138,8 +135,10 @@ export function AuthProvider({ children }) {
       // â”€â”€ Step 2: Restore from server (only possible when password is known) â”€
       if (!localKeys && password) {
         try {
+          const keyHeaders = token && token !== 'cookie-session' ? { Authorization: `Bearer ${token}` } : {};
           const res = await fetch('/api/auth/key-pair', {
-            headers: { Authorization: `Bearer ${token}` },
+            credentials: 'include',
+            headers: keyHeaders,
           });
           if (res.ok) {
             const data = await res.json();
@@ -189,12 +188,14 @@ export function AuthProvider({ children }) {
       if (password) {
         try {
           const encryptedPrivateKey = await encryptPrivateKeyWithPassword(privateKeyJwk, password);
+          const putHeaders = { 'Content-Type': 'application/json' };
+          if (token && token !== 'cookie-session') {
+            putHeaders.Authorization = `Bearer ${token}`;
+          }
           await fetch('/api/auth/key-pair', {
             method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
+            credentials: 'include',
+            headers: putHeaders,
             body: JSON.stringify({
               publicKey: publicKeyStr,
               privateKey: encryptedPrivateKey,   // opaque blob â€” server cannot read this
@@ -213,7 +214,7 @@ export function AuthProvider({ children }) {
   };
 
   const clearSession = () => {
-    localStorage.removeItem('token');
+    clearAccessToken();
     localStorage.removeItem(AUTH_USER_CACHE_KEY);
     // Clear localStorage cooperative-signaling flags so the refresh machinery starts fresh.
     // IMPORTANT: bfi_session_expired in sessionStorage is intentionally NOT cleared here.
@@ -246,7 +247,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const fetchUser = async (token) => {
+  const fetchUser = async (token, hadCachedUser = false) => {
     // DEMO MODE FOR GITHUB PAGES
     if (window.location.hostname.includes('github.io') && token === 'demo-token') {
       const cached = localStorage.getItem('demo_user_cache');
@@ -261,9 +262,8 @@ export function AuthProvider({ children }) {
 
     try {
       const response = await fetch('/api/auth/me', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        credentials: 'include',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       });
       if (response.ok) {
         const userData = await response.json();
@@ -272,11 +272,17 @@ export function AuthProvider({ children }) {
           userData.profile_picture = userData.profilePicture;
         }
 
-        persistUser(await ensureSecureMessagingKey(userData, token));
+        persistUser(await ensureSecureMessagingKey(userData, token || 'cookie-session'));
       } else {
-        if (response.status === 401 || response.status === 403) {
-          const refreshed = response.status === 401 ? await refreshSession() : false;
-          if (!refreshed) clearSession();
+        if (response.status === 401) {
+          if (hadCachedUser || token) {
+            const refreshed = await refreshSession();
+            if (!refreshed) clearSession();
+          } else {
+            setCurrentUser(null);
+          }
+        } else if (response.status === 403) {
+          clearSession();
         }
       }
     } catch (error) {
@@ -304,7 +310,7 @@ export function AuthProvider({ children }) {
         },
       };
 
-      localStorage.setItem('token', 'demo-token');
+      setAccessToken('demo-token');
       localStorage.setItem('demo_user_cache', JSON.stringify(entry.user));
       persistUser(entry.user);
       return { token: 'demo-token', user: entry.user };
@@ -374,7 +380,7 @@ export function AuthProvider({ children }) {
         };
       }
 
-      localStorage.setItem('token', data.token);
+      setAccessToken(data.token);
       // Clear any dead-session flags left over from an expired session so the refresh machinery starts fresh.
       localStorage.removeItem('bfi_session_dead');
       if (typeof sessionStorage !== 'undefined') {
@@ -421,7 +427,7 @@ export function AuthProvider({ children }) {
         throw new Error(data.error || `Verification failed (${response.status})`);
       }
 
-      localStorage.setItem('token', data.token);
+      setAccessToken(data.token);
       // Clear any dead-session flags left over from an expired session so the refresh machinery starts fresh.
       localStorage.removeItem('bfi_session_dead');
       if (typeof sessionStorage !== 'undefined') {

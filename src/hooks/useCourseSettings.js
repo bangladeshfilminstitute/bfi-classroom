@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { getAccessToken } from '../utils/tokenStore';
 
 const API_BASE = '/api/admin';
 
@@ -8,7 +9,7 @@ export function useCourseSettings() {
 
   const fetchSettings = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`${API_BASE}/course-settings`, {
         headers: {
           'Authorization': `Bearer ${token}`

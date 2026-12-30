@@ -19,6 +19,7 @@ import { getOrdinalSuffix } from '../../utils/formatUtils';
 import { resolveClientDiscount, resolveFeeAccounting, isCourseFeeUnpaid } from '../../utils/feeUtils';
 import { useModal } from '../../components/BFIModal';
 import './Analytics.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -27,7 +28,7 @@ import './Analytics.css';
 const API_BASE = '/api/analytics';
 
 async function apiFetch(endpoint) {
-  const token = localStorage.getItem("token");
+  const token = getAccessToken();
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 15000);
   try {
@@ -683,7 +684,7 @@ export default function Analytics() {
   useEffect(() => {
     const fetchCourseDefs = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = getAccessToken();
         const res = await fetch('/api/admin/course-definitions', {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -793,7 +794,7 @@ export default function Analytics() {
       return;
     }
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/students/${userId}/progress`, {
         method: 'PATCH',
         headers: {
@@ -823,7 +824,7 @@ export default function Analytics() {
   const fetchStudents = async () => {
     try {
       const res = await fetch(`/api/admin/students?t=${Date.now()}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -953,7 +954,7 @@ export default function Analytics() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ 
           course_id: enrollmentId, 
@@ -1065,7 +1066,7 @@ export default function Analytics() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(academicFormData)
       });
@@ -1124,7 +1125,7 @@ export default function Analytics() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(phase2FormData)
       });
@@ -1369,7 +1370,7 @@ export default function Analytics() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(editFormData)
       });
@@ -1402,7 +1403,7 @@ export default function Analytics() {
         apiFetch('/login-activity'),
         apiFetch('/recent-activity'),
         fetch('/api/reports/admin/unread-count', {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
         }).then(async (response) => {
           if (!response.ok) throw new Error(`API error: ${response.status}`);
           return response.json();
@@ -1680,8 +1681,8 @@ export default function Analytics() {
   // Socket.io connection for live updates on certificate download
   useEffect(() => {
     const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
-    const token = localStorage.getItem('token');
-    const socket = io(socketUrl, { auth: { token }, transports: ['websocket', 'polling'] });
+    const token = getAccessToken();
+    const socket = io(socketUrl, { withCredentials: true, auth: token ? { token } : undefined, transports: ['websocket', 'polling'] });
 
     socket.on('certificate_downloaded', (payload) => {
       console.log('[Analytics] Certificate downloaded socket event received:', payload);

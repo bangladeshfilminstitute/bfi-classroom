@@ -4,6 +4,7 @@ import { Trash2, RefreshCcw, AlertTriangle, Search, Filter, X, CheckSquare, Squa
 import { useModal } from '../../components/BFIModal';
 import { io } from 'socket.io-client';
 import './TrashManager.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const TABS = [
   { id: 'dashboard', label: 'Live Dashboard' },
@@ -83,7 +84,7 @@ export default function TrashManager() {
   useEffect(() => {
     const fetchAdmins = async () => {
       try {
-        const res = await fetch('/api/admin/trash/admins', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+        const res = await fetch('/api/admin/trash/admins', { headers: { 'Authorization': `Bearer ${getAccessToken()}` } });
         const data = await res.json();
         if (data.admins) setAdmins(data.admins);
       } catch (err) {
@@ -106,7 +107,7 @@ export default function TrashManager() {
       const endpoint = activeTab === 'dashboard' ? 'audit-log' : activeTab;
       const res = await fetch(`/api/admin/trash/${endpoint}?t=${Date.now()}`, {
         headers: { 
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
           'Cache-Control': 'no-cache, no-store, must-revalidate'
         }
       });
@@ -133,7 +134,7 @@ export default function TrashManager() {
     const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
     const socket = io(socketUrl, {
       withCredentials: true,
-      auth: { token: localStorage.getItem('token') },
+      auth: getAccessToken() ? { token: getAccessToken() } : undefined,
       transports: ['websocket', 'polling'],
     });
 
@@ -157,7 +158,7 @@ export default function TrashManager() {
     try {
       const res = await fetch(`/api/admin/trash/restore/${activeTab}/${id}`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         showToastMsg('Item restored successfully');
@@ -173,7 +174,7 @@ export default function TrashManager() {
     try {
       const res = await fetch(`/api/admin/trash/permanent/${activeTab}/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         showToastMsg('Item permanently deleted');
@@ -191,7 +192,7 @@ export default function TrashManager() {
       const res = await fetch(`/api/admin/trash/bulk-restore/${activeTab}`, {
         method: 'POST',
         headers: { 
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
           'Content-Type': 'application/json' 
         },
         body: JSON.stringify({ ids: Array.from(selectedIds) })
@@ -222,7 +223,7 @@ export default function TrashManager() {
       const res = await fetch(`/api/admin/trash/bulk-permanent/${activeTab}`, {
         method: 'DELETE',
         headers: { 
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
           'Content-Type': 'application/json' 
         },
         body: JSON.stringify({ ids: selectedArray })

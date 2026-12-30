@@ -7,6 +7,7 @@ import {
   CheckSquare, Square, Save, RefreshCw, XCircle, Tag,
   UserCheck, UserX, CreditCard
 } from 'lucide-react';
+import { getAccessToken } from '../../utils/tokenStore';
 
 export default function DefinedCourseProgressModal({
   isOpen,
@@ -44,7 +45,7 @@ export default function DefinedCourseProgressModal({
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const batchParam = enrollment?.batch_id ? `?batch_id=${enrollment.batch_id}` : '';
       const res = await fetch(`/api/admin/students/${studentId}/courses/${enrollmentId}/defined-progress${batchParam}`, {
         headers: {
@@ -163,7 +164,7 @@ export default function DefinedCourseProgressModal({
     setError(null);
     setSuccessMsg(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const batchParam = enrollment?.batch_id ? `?batch_id=${enrollment.batch_id}` : '';
       const orig = originalValuesRef.current;
 
@@ -294,7 +295,7 @@ export default function DefinedCourseProgressModal({
       const batchParam = enrollment?.batch_id ? `?batch_id=${enrollment.batch_id}` : '';
       const response = await fetch(`/api/admin/students/${studentId}/courses/${enrollmentId}/defined-progress${batchParam}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAccessToken()}` },
         body: JSON.stringify({ attendance_excuses: [{ class_id: cls.id, reason: reason?.trim() ?? null }] })
       });
       const result = await response.json();
@@ -314,7 +315,7 @@ export default function DefinedCourseProgressModal({
     setError(null);
     setSuccessMsg(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/students/${studentId}/courses/${enrollmentId}/phases/${phaseNumber}/admit`, {
         method: 'POST',
         headers: {
@@ -342,7 +343,7 @@ export default function DefinedCourseProgressModal({
     setError(null);
     setSuccessMsg(null);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/students/${studentId}/courses/${enrollmentId}/phases/${phaseNumber}/unadmit`, {
         method: 'POST',
         headers: {

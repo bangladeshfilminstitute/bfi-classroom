@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /api/
+Disallow: /bfi-classroom/api/
+Disallow: /admin/
+Disallow: /bfi-classroom/admin/
+Disallow: /uploads/
+Disallow: /media/
+Disallow: /bfi-classroom/media/
+Allow: /

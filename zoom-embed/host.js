@@ -15,7 +15,17 @@ export function zoomEmbedHeaders(parentOrigin, allowLocalTesting = false) {
     "style-src 'self' 'unsafe-inline' https://source.zoom.us",
     "connect-src 'self' https://zoom.us https://*.zoom.us wss://*.zoom.us https://*.zoom.com wss://*.zoom.com",
     "img-src 'self' data: blob: https://*.zoom.us", "media-src 'self' blob: https://source.zoom.us", "font-src 'self' data:", "worker-src 'self' blob:"].join('; ');
-  return {'Content-Security-Policy': policy, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer'};
+  const headers = {
+    'Content-Security-Policy': policy,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Resource-Policy': 'same-site',
+    'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), fullscreen=(self), geolocation=(), payment=(), usb=()',
+  };
+  if (publicHttps) {
+    headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  }
+  return headers;
 }
 
 export function createZoomEmbedServer({root, parentOrigin, allowLocalTesting = false}) {

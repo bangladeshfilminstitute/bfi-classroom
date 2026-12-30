@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, Bell, Users, Megaphone } from 'lucide-react';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import './NotificationToast.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function NotificationToast() {
   const [toasts, setToasts] = useState([]);
@@ -76,7 +77,7 @@ export default function NotificationToast() {
 
     // Call backend API to mark as read
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       await fetch(`/api/notifications/${toast.notifId}/read`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` },
@@ -124,7 +125,7 @@ export default function NotificationToast() {
     // Mark as read in backend if not already done on hover
     if (toast.notifId && !toast.isRead) {
       try {
-        const token = localStorage.getItem('token');
+        const token = getAccessToken();
         await fetch(`/api/notifications/${toast.notifId}/read`, {
           method: 'PUT',
           headers: { Authorization: `Bearer ${token}` },
