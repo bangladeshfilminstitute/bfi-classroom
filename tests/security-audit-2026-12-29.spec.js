@@ -45,8 +45,9 @@ describe('Security Audit Report Fixes Verification (2026-12-29)', () => {
     assert.match(serverSrc, /const allowedActions = new Set\(\['delete', 'pin', 'create', 'update'\]\)/);
   });
 
-  test('server.js serves .well-known/security.txt and returns 404 for unknown file-like paths', () => {
+  test('server.js serves .well-known/security.txt with dotfiles allow and returns 404 for unknown file-like paths', () => {
     assert.match(serverSrc, /app\.get\(\['\/\.well-known\/security\.txt', '\/bfi-classroom\/\.well-known\/security\.txt'\]/);
+    assert.match(serverSrc, /sendFile\(securityTxt,\s*\{\s*dotfiles:\s*'allow'\s*\}\)/);
     assert.match(serverSrc, /NON_SPA_FILE_EXT_REGEX/);
   });
 

@@ -1041,13 +1041,13 @@ app.get('/', (req, res) => {
   res.redirect('/bfi-classroom');
 });
 
-// Serve RFC 9116 security.txt explicitly (express.static ignores dotfiles by default)
+// Serve RFC 9116 security.txt explicitly (express.static and sendFile ignore dotfiles by default)
 app.get(['/.well-known/security.txt', '/bfi-classroom/.well-known/security.txt'], (_req, res) => {
   const securityTxt = path.join(clientBuildPath, '.well-known', 'security.txt');
   if (!fs.existsSync(securityTxt)) {
     return res.status(404).type('text/plain').send('Not Found');
   }
-  return res.type('text/plain; charset=utf-8').sendFile(securityTxt);
+  return res.type('text/plain; charset=utf-8').sendFile(securityTxt, { dotfiles: 'allow' });
 });
 
 app.use('/bfi-classroom/assets', express.static(clientAssetsPath));
