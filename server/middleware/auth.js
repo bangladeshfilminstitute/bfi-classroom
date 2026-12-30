@@ -41,7 +41,9 @@ export function safeIpKeyGenerator(ip) {
 // JWT Authentication Middleware
 export function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const bearerRaw = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const headerToken = bearerRaw && bearerRaw !== 'null' && bearerRaw !== 'undefined' ? bearerRaw : null;
+  const token = headerToken || req.cookies?.bfi_access_token || null;
 
   if (!token) {
     return res.status(401).json({ error: 'Access token required' });

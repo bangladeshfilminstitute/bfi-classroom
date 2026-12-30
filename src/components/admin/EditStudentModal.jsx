@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Edit, X, Lock } from 'lucide-react';
 import { resolveClientDiscount, resolveFeeAccounting } from '../../utils/feeUtils';
+import { getAccessToken } from '../../utils/tokenStore';
 
 // Helper function to dynamically sync installments and payment status based on fees without mutating installments
 const syncInstallmentsAndStatus = (target) => {
@@ -705,7 +706,7 @@ export default function EditStudentModal({ student, batchId, onClose, onSaveSucc
         setLoading(true);
         try {
           const res = await fetch(`/api/admin/students/${studentId}?t=${Date.now()}`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            headers: { 'Authorization': `Bearer ${getAccessToken()}` }
           });
           if (res.ok) {
             const data = await res.json();
@@ -733,7 +734,7 @@ export default function EditStudentModal({ student, batchId, onClose, onSaveSucc
       const batchNum = targetStudent.batch_number;
       let fetchedBatchFees = {};
       try {
-        const token = localStorage.getItem('token');
+        const token = getAccessToken();
         const bfRes = await fetch('/api/admin/batch-fees', {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -1040,7 +1041,7 @@ export default function EditStudentModal({ student, batchId, onClose, onSaveSucc
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       });
@@ -1080,7 +1081,7 @@ export default function EditStudentModal({ student, batchId, onClose, onSaveSucc
               method: 'PATCH',
               headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
+                'Authorization': `Bearer ${getAccessToken()}`
               },
               body: JSON.stringify({ course_id: enr.id, step1_completed: targetStep1Val })
             });

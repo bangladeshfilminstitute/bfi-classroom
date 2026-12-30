@@ -16,9 +16,10 @@ import PdfViewer from '../../components/PdfViewer';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import PhotoEditorModal from '../../components/PhotoEditorModal';
 import './BroadcastManager.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const API_BASE = '/api/admin/broadcast';
-const token = () => localStorage.getItem('token');
+const token = () => getAccessToken();
 const authHeader = () => ({ Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' });
 
 function formatBytes(b) {
@@ -1054,9 +1055,9 @@ export default function BroadcastManager() {
 
   // ── Socket.io real-time history refresh ──────────────────────────────
   useEffect(() => {
+    if (!currentUser?.id) return;
     const tkn = token();
-    if (!tkn) return;
-    const socket = io({ auth: { token: tkn }, transports: ['websocket'] });
+    const socket = io({ withCredentials: true, auth: tkn ? { token: tkn } : undefined, transports: ['websocket'] });
 
     // Refresh history whenever a broadcast status changes (sent/sending/recalled)
     const handleBroadcastUpdate = () => {

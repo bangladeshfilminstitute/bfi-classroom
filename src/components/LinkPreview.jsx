@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, memo } from 'react';
 import { Globe } from 'lucide-react';
 import { resolveMediaUrl } from '../utils/mediaUtils';
+import { getAccessToken } from '../utils/tokenStore';
 
 // ─── URL Detection ─────────────────────────────────────────────────────────────
 const URL_REGEX = /https?:\/\/(?:localhost|(?:\d{1,3}\.){3}\d{1,3}|(?:www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}(?:\.[a-zA-Z0-9()]{1,6})?)(?::\d+)?\b(?:[-a-zA-Z0-9()@:%_+.~#?&//=*]*)/gi;
@@ -180,7 +181,7 @@ const LinkPreviewCard = memo(({ url }) => {
 
     if (isCommunityPost && communityPostId) {
       fetch(`${apiBase()}/api/community/posts/${communityPostId}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
         signal: controller.signal,
       })
         .then(r => r.json())
@@ -215,7 +216,7 @@ const LinkPreviewCard = memo(({ url }) => {
     const tasks = [
       // Task 1: OG metadata from our server
       fetch(`${apiBase()}/api/link-preview?url=${encodeURIComponent(url)}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
         signal: controller.signal,
       })
         .then(r => r.json())

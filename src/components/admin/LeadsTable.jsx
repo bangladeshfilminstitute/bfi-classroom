@@ -3,6 +3,7 @@ import { Search, Loader2, Users, Download, UserPlus, CheckCircle2, Copy, Send, X
 import * as XLSX from 'xlsx';
 import BulkSmsModal from './BulkSmsModal';
 import { useModal } from '../BFIModal';
+import { getAccessToken } from '../../utils/tokenStore';
 
 export default function LeadsTable({ refreshTrigger }) {
   const [leads, setLeads] = useState([]);
@@ -46,7 +47,7 @@ export default function LeadsTable({ refreshTrigger }) {
       setError(null);
       const res = await fetch('/api/admin/students/leads', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         }
       });
       if (!res.ok) throw new Error('Failed to fetch leads');
@@ -64,7 +65,7 @@ export default function LeadsTable({ refreshTrigger }) {
     try {
       const res = await fetch('/api/admin/students', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         }
       });
       if (res.ok) {
@@ -161,7 +162,7 @@ export default function LeadsTable({ refreshTrigger }) {
       const res = await fetch(`/api/admin/students/leads/${leadToDelete.user_id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         }
       });
       if (res.ok) {
@@ -202,7 +203,7 @@ export default function LeadsTable({ refreshTrigger }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ batchNumber, snNo, month, year })
       });

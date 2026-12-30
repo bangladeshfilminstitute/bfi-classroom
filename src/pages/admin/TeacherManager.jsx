@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { UserPlus, Search, Copy, CheckCircle2, User, UserCheck, Edit, X, ChevronUp, ChevronDown, GripVertical, Trash2 } from 'lucide-react';
+import { getAccessToken } from '../../utils/tokenStore';
 
 export default function TeacherManager() {
   const [teachers, setTeachers] = useState([]);
@@ -66,7 +67,7 @@ export default function TeacherManager() {
 
   const fetchCustomSubjects = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/custom-subjects', {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -95,7 +96,7 @@ export default function TeacherManager() {
 
   const fetchTeachers = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/teachers', {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -132,7 +133,7 @@ export default function TeacherManager() {
       const res = await fetch(`/api/admin/teachers/${teacherId}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         }
       });
       
@@ -217,7 +218,7 @@ export default function TeacherManager() {
     setSuccessData(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/teachers', {
         method: 'POST',
         headers: {
@@ -273,7 +274,7 @@ export default function TeacherManager() {
     setEditError('');
     setIsEditing(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/teachers/${editingTeacher.id}`, {
         method: 'PUT',
         headers: {

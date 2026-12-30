@@ -7,6 +7,7 @@ import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { UploadCloud, CheckCircle2, FileSpreadsheet, X, AlertCircle, History, Download, Clapperboard, Film, FileText, MoreVertical } from 'lucide-react';
 import { getOrdinalSuffix } from '../../utils/formatUtils';
 import { safeReadSpreadsheetAsync } from '../../utils/safeSpreadsheet';
+import { getAccessToken } from '../../utils/tokenStore';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
@@ -33,7 +34,7 @@ export default function BulkRegisteredStudentImport({ onImportComplete }) {
     setLoadingHistory(true);
     try {
       const res = await fetch('/api/admin/imports/history', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -54,7 +55,7 @@ export default function BulkRegisteredStudentImport({ onImportComplete }) {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ title: editTitle })
       });
@@ -83,7 +84,7 @@ export default function BulkRegisteredStudentImport({ onImportComplete }) {
           const res = await fetch(`/api/admin/imports/history/${id}`, {
             method: 'DELETE',
             headers: {
-              'Authorization': `Bearer ${localStorage.getItem('token')}`
+              'Authorization': `Bearer ${getAccessToken()}`
             }
           });
           if (res.ok) {
@@ -103,7 +104,7 @@ export default function BulkRegisteredStudentImport({ onImportComplete }) {
   const handleDownloadOldResults = async (id, _batchNumber) => {
     try {
       const res = await fetch(`/api/admin/imports/history/${id}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (!res.ok) return;
       const historyResults = await res.json();
@@ -405,7 +406,7 @@ export default function BulkRegisteredStudentImport({ onImportComplete }) {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer ${localStorage.getItem('token')}`
+              'Authorization': `Bearer ${getAccessToken()}`
             },
             body: JSON.stringify({
               students: students.map((student, index) => ({ ...student, snNo: student.snNo || String(i + index + 1) })),
@@ -431,7 +432,7 @@ export default function BulkRegisteredStudentImport({ onImportComplete }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({
           batchNumber: 'Registered',

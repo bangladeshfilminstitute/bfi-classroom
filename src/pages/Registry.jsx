@@ -7,6 +7,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import UserHoverCard from '../components/UserHoverCard';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import './Registry.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function Registry() {
   const { currentUser } = useAuth();
@@ -84,7 +85,7 @@ export default function Registry() {
       setIsSearching(true);
       try {
         const res = await fetch(`/api/registry/search?q=${encodeURIComponent(masterSearchQuery.trim())}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          headers: { Authorization: `Bearer ${getAccessToken()}` }
         });
         const data = await res.json();
         if (res.ok) {
@@ -138,7 +139,7 @@ export default function Registry() {
       try {
         if (isStudent) {
           const res = await fetch('/api/registry/my-courses', {
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+            headers: { Authorization: `Bearer ${getAccessToken()}` }
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error);
@@ -157,7 +158,7 @@ export default function Registry() {
           }
         } else {
           const res = await fetch('/api/registry/courses', {
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+            headers: { Authorization: `Bearer ${getAccessToken()}` }
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error);
@@ -186,7 +187,7 @@ export default function Registry() {
       setLoading(true);
       try {
         const res = await fetch(`/api/registry/batches?course_name=${encodeURIComponent(selectedCourse)}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          headers: { Authorization: `Bearer ${getAccessToken()}` }
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
@@ -219,7 +220,7 @@ export default function Registry() {
           url += `&batch_id=${selectedBatchId}`;
         }
         const res = await fetch(url, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+          headers: { Authorization: `Bearer ${getAccessToken()}` }
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);

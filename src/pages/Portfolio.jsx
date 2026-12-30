@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Video, Image as ImageIcon, Award, Trash2, X, Play, Settings, ChevronRight, Pencil } from 'lucide-react';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import { useModal } from '../components/BFIModal';
+import { getAccessToken } from '../utils/tokenStore';
 
 
 export default function Portfolio() {
@@ -48,7 +49,7 @@ export default function Portfolio() {
   const fetchPortfolio = async () => {
     try {
       const res = await fetch('/api/portfolio', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         setProjects(await res.json());
@@ -114,7 +115,7 @@ export default function Portfolio() {
         method: isEditing ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       });
@@ -138,7 +139,7 @@ export default function Portfolio() {
     try {
       await fetch(`/api/portfolio/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       fetchPortfolio();
     } catch (err) {

@@ -6,6 +6,7 @@ import { safeReadSpreadsheetAsync } from '../../utils/safeSpreadsheet';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import './BatchFormModal.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
@@ -188,7 +189,7 @@ export default function UploadResultsModal({ isOpen, onClose, batchId, onUploadS
     setErrorMsg('');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/batches/${batchId}/results/bulk`, {
         method: 'POST',
         headers: {

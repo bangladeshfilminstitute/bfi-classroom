@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Globe, GraduationCap, EyeOff, ChevronDown, Check } from 'lucide-react';
 import './PrivacySelector.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 const PRIVACY_OPTIONS = [
   {
@@ -75,7 +76,7 @@ export default function PrivacySelector({ fieldName, currentValue = 'public', on
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ field_name: fieldName, visibility: option.value })
       });

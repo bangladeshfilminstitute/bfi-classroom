@@ -13,6 +13,7 @@ import UserHoverCard from '../components/UserHoverCard';
 import { useModal } from '../components/BFIModal';
 import PhotoEditorModal from '../components/PhotoEditorModal';
 import ReportFormModal from '../components/ReportFormModal';
+import { getAccessToken } from '../utils/tokenStore';
 
 // Custom Ribbon Badge Award Icon
 const LaurelAward = ({ size = 20, style = {} }) => {
@@ -358,10 +359,10 @@ export default function Community() {
     fetchPosts();
 
     // Setup Socket.io for real-time feed
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     const newSocket = io(socketUrl, { 
       withCredentials: true,
-      auth: { token }
+      auth: token ? { token } : undefined
     });
     setSocket(newSocket);
 
@@ -508,7 +509,7 @@ export default function Community() {
   const fetchUserProjects = async () => {
     try {
       const res = await fetch('/api/portfolio', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) setUserProjects(await res.json());
     } catch (err) {
@@ -592,7 +593,7 @@ export default function Community() {
   const fetchPosts = async () => {
     try {
       const res = await fetch('/api/community/posts', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) setPosts(await res.json());
     } catch (err) {
@@ -651,7 +652,7 @@ export default function Community() {
     setLoadingReactors(true);
     setActiveReactorTab('all');
     fetch(endpoint, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      headers: { Authorization: `Bearer ${getAccessToken()}` }
     })
       .then(res => {
         if (!res.ok) throw new Error('Failed to fetch reactors');
@@ -706,7 +707,7 @@ export default function Community() {
         : '/api/inbox/recipients';
         
       fetch(url, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        headers: { Authorization: `Bearer ${getAccessToken()}` }
       })
         .then(res => {
           if (!res.ok) throw new Error('Failed to fetch recipients');
@@ -753,7 +754,7 @@ export default function Community() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ 
           content, 
@@ -846,7 +847,7 @@ export default function Community() {
       const res = await fetch(`/api/community/posts/${postId}`, {
         method: 'DELETE',
         headers: { 
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getAccessToken()}`,
           'Content-Type': 'application/json'
         }
       });
@@ -914,7 +915,7 @@ export default function Community() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ 
           content: editingPostText,
@@ -945,7 +946,7 @@ export default function Community() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ pin: !isCurrentlyPinned })
       });
@@ -969,7 +970,7 @@ export default function Community() {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}` 
+          'Authorization': `Bearer ${getAccessToken()}` 
         },
         body: JSON.stringify({ reaction_type: reactionType })
       });
@@ -1020,7 +1021,7 @@ export default function Community() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ content: finalContent })
       });
@@ -1041,7 +1042,7 @@ export default function Community() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ reaction_type: reactionType })
       });
@@ -1079,7 +1080,7 @@ export default function Community() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ content: finalContent, parent_id: parentCommentId })
       });
@@ -1232,7 +1233,7 @@ export default function Community() {
     try {
       const res = await fetch(`/api/community/posts/${postId}/comments/${commentId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         fetchPosts();
@@ -1275,7 +1276,7 @@ export default function Community() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ content: finalContent })
       });
@@ -1306,7 +1307,7 @@ export default function Community() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        'Authorization': `Bearer ${getAccessToken()}`,
       },
       body: JSON.stringify({
         content_type: 'comment',
@@ -1337,7 +1338,7 @@ export default function Community() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Bearer ${getAccessToken()}`,
       },
       body: JSON.stringify({
         content_type: 'post',
@@ -1374,7 +1375,7 @@ export default function Community() {
         const response = await fetch(`/api/community/posts/${post.id}/share`, {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
+            'Authorization': `Bearer ${getAccessToken()}`
           }
         });
         if (response.ok) {
@@ -5415,7 +5416,7 @@ export default function Community() {
                         method: 'POST',
                         headers: {
                           'Content-Type': 'application/json',
-                          'Authorization': `Bearer ${localStorage.getItem('token')}`
+                          'Authorization': `Bearer ${getAccessToken()}`
                         },
                         body: JSON.stringify({
                           receiver_id: recipientId,
@@ -5429,7 +5430,7 @@ export default function Community() {
                     await fetch(`/api/community/posts/${shareModalPost.id}/share`, {
                       method: 'POST',
                       headers: {
-                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        'Authorization': `Bearer ${getAccessToken()}`
                       }
                     });
 

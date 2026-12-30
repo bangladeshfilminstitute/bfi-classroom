@@ -91,12 +91,18 @@ app.set('trust proxy', 1);
 // (Cloudflare "Always Use HTTPS" should also be enabled at the edge.)
 app.use((req, res, next) => {
   if (process.env.NODE_ENV !== 'production') return next();
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  let cfScheme = '';
+  const cfVisitor = req.headers['cf-visitor'];
+  if (typeof cfVisitor === 'string' && cfVisitor.includes('http')) {
+    try { cfScheme = String(JSON.parse(cfVisitor)?.scheme || '').toLowerCase(); } catch { /* ignore */ }
+  }
   const reqPath = req.path || '';
-  if (reqPath === '/health' || reqPath === '/api/health' || reqPath === '/bfi-classroom/health' || reqPath === '/bfi-classroom/api/health') {
+  const isHealth = reqPath === '/health' || reqPath === '/api/health' || reqPath === '/bfi-classroom/health' || reqPath === '/bfi-classroom/api/health';
+  if (isHealth && cfScheme !== 'http') {
     return next();
   }
-  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-  if (forwardedProto === 'http') {
+  if (forwardedProto === 'http' || cfScheme === 'http') {
     const allowedHosts = new Set(
       getAllowedOrigins().map((o) => {
         try { return new URL(o).host.toLowerCase(); } catch { return ''; }
@@ -689,9 +695,29 @@ app.use(['/api', '/bfi-classroom/api'], (req, res) => {
   res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
 });
 
+function readCookieFromHeader(cookieHeader, name) {
+  if (!cookieHeader || typeof cookieHeader !== 'string') return null;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      const val = part.slice(idx + 1).trim();
+      try { return decodeURIComponent(val); } catch { return val; }
+    }
+  }
+  return null;
+}
+
 // Socket.IO Connection (Chat/Community)
 io.use((socket, next) => {
-  const rawToken = socket.handshake.auth?.token || socket.handshake.headers.authorization?.replace(/^Bearer\s+/i, '');
+  const authToken = socket.handshake.auth?.token;
+  const validAuthToken = authToken && authToken !== 'null' && authToken !== 'undefined' ? authToken : null;
+  const headerRaw = socket.handshake.headers.authorization?.replace(/^Bearer\s+/i, '').trim();
+  const validHeaderToken = headerRaw && headerRaw !== 'null' && headerRaw !== 'undefined' ? headerRaw : null;
+  const cookieToken = readCookieFromHeader(socket.handshake.headers.cookie, 'bfi_access_token');
+  const rawToken = validAuthToken || validHeaderToken || cookieToken;
 
   if (!rawToken) {
     return next(new Error('Authentication required'));

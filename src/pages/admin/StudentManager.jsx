@@ -8,6 +8,7 @@ import { resolveFeeAccounting, isCourseFeeUnpaid } from '../../utils/feeUtils';
 import EditStudentModal from '../../components/admin/EditStudentModal';
 import DefinedCourseProgressModal from '../../components/admin/DefinedCourseProgressModal';
 import './StudentManager.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const hasPendingDueOrPartialPayment = (course) => isCourseFeeUnpaid(course);
 
@@ -104,7 +105,7 @@ export default function StudentManager() {
   useEffect(() => {
     const fetchCourseDefs = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = getAccessToken();
         const res = await fetch('/api/admin/course-definitions', {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -170,7 +171,7 @@ export default function StudentManager() {
 
     try {
       const res = await fetch(`/api/admin/students?t=${Date.now()}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -371,7 +372,7 @@ export default function StudentManager() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ 
           course_id: enrollmentId, 
@@ -415,7 +416,7 @@ export default function StudentManager() {
       const res = await fetch(`/api/admin/students/${studentId}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         }
       });
       
@@ -458,7 +459,7 @@ export default function StudentManager() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(formData)
       });
@@ -588,7 +589,7 @@ export default function StudentManager() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(academicFormData)
       });
@@ -637,7 +638,7 @@ export default function StudentManager() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(phase2FormData)
       });
@@ -717,7 +718,7 @@ export default function StudentManager() {
     try {
       const response = await fetch(
         `/api/student-export/${exportFormat}?${params.toString()}`,
-        { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } }
+        { headers: { 'Authorization': `Bearer ${getAccessToken()}` } }
       );
 
       if (!response.ok) throw new Error('Export failed');

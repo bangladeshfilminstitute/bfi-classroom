@@ -12,6 +12,7 @@ import LeadsTable from '../../components/admin/LeadsTable';
 import TrashManager from './TrashManager';
 import { resolveMediaUrl } from '../../utils/mediaUtils';
 import ErrorBoundary from '../../components/ErrorBoundary';
+import { getAccessToken } from '../../utils/tokenStore';
 
 function AdditionalOptionsContent() {
   const { showConfirm } = useModal();
@@ -126,7 +127,7 @@ function AdditionalOptionsContent() {
 
     const orders = finalAll.map((sub, idx) => ({ id: sub.id, sort_order: idx }));
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/custom-subjects/reorder', {
         method: 'PUT',
         headers: {
@@ -181,7 +182,7 @@ function AdditionalOptionsContent() {
 
   const fetchCustomSubjects = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/custom-subjects', {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -198,7 +199,7 @@ function AdditionalOptionsContent() {
 
   const fetchTeachers = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/teachers', {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -227,7 +228,7 @@ function AdditionalOptionsContent() {
     setSuccessMsg('');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/custom-subjects', {
         method: 'POST',
         headers: {
@@ -275,7 +276,7 @@ function AdditionalOptionsContent() {
     setSuccessMsg('');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch('/api/admin/custom-subjects', {
         method: 'POST',
         headers: {
@@ -318,7 +319,7 @@ function AdditionalOptionsContent() {
     setSuccessMsg('');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/custom-subjects/${id}`, {
         method: 'PUT',
         headers: {
@@ -359,7 +360,7 @@ function AdditionalOptionsContent() {
     }
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/custom-subjects/${id}`, {
         method: 'DELETE',
         headers: {
@@ -1768,7 +1769,7 @@ function CustomSmsSender() {
   const fetchScheduledList = async () => {
     try {
       const res = await fetch('/api/admin/sms/scheduled', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -1785,7 +1786,7 @@ function CustomSmsSender() {
       fetchScheduledList();
       if (allStudents.length === 0) {
         fetch('/api/admin/students/leads', {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+          headers: { 'Authorization': `Bearer ${getAccessToken()}` }
         })
         .then(res => res.json())
         .then(data => {
@@ -1852,7 +1853,7 @@ function CustomSmsSender() {
       if (scheduleLater) {
         const res = await fetch('/api/admin/sms/schedule', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAccessToken()}` },
           body: JSON.stringify({
             recipients: parsed,
             message: message.trim(),
@@ -1879,7 +1880,7 @@ function CustomSmsSender() {
 
         const res = await fetch('/api/admin/sms/bulk', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAccessToken()}` },
           body: JSON.stringify({ recipients: parsed, message: message.trim(), senderId: senderId.trim() })
         });
         clearInterval(ticker);
@@ -2296,7 +2297,7 @@ function CustomSmsSender() {
                                 if (await showConfirm('Cancel SMS', 'Are you sure you want to cancel this scheduled SMS?', 'warning')) {
                                   const res = await fetch(`/api/admin/sms/scheduled/${item.id}`, {
                                     method: 'DELETE',
-                                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                                    headers: { 'Authorization': `Bearer ${getAccessToken()}` }
                                   });
                                   if (res.ok) fetchScheduledList();
                                 }

@@ -19,6 +19,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const router = express.Router();
 const REFRESH_COOKIE_NAME = 'bfi_refresh_token';
+const ACCESS_COOKIE_NAME = 'bfi_access_token';
 
 // Pluggable dispatcher hook for testing email delivery states without sending real email
 let customEmailDispatcher = null;
@@ -126,6 +127,22 @@ function setRefreshCookie(req, res, token) {
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
+}
+
+function setAccessCookie(req, res, token) {
+  const isHttps = req.secure || req.get('x-forwarded-proto') === 'https';
+  res.cookie(ACCESS_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 2 * 60 * 60 * 1000,
+  });
+}
+
+function clearAuthCookies(res) {
+  res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+  res.clearCookie(ACCESS_COOKIE_NAME, { path: '/' });
 }
 
 function issueRefreshToken(req, res, user) {
@@ -620,6 +637,7 @@ router.post('/login', authLimiter, sanitizeInput, async (req, res) => {
 
     const sessionId = issueRefreshToken(req, res, user);
     const accessToken = signAccessToken(user, sessionId);
+    setAccessCookie(req, res, accessToken);
 
     res.json({
       message: 'Login successful',
@@ -846,6 +864,7 @@ router.post('/mfa-verify', mfaVerifyLimiter, sanitizeInput, (req, res) => {
       throw txErr;
     }
 
+    setAccessCookie(req, res, loginResult.accessToken);
     res.json({
       message: 'Login successful',
       token: loginResult.accessToken,
@@ -876,18 +895,18 @@ router.post('/refresh', (req, res) => {
     `).get(decoded.id, tokenHash, tokenHash);
 
     if (!session) {
-      res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+      clearAuthCookies(res);
       return res.status(401).json({ error: 'Invalid refresh session' });
     }
 
     const user = db.prepare('SELECT * FROM users WHERE id = ? AND is_active = 1 AND deleted_at IS NULL AND archived_at IS NULL').get(decoded.id);
     if (!user) {
-      res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+      clearAuthCookies(res);
       return res.status(401).json({ error: 'User not found' });
     }
 
     if (user.password_reset_pending === 1) {
-      res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+      clearAuthCookies(res);
       return res.status(403).json({ 
         error: 'Password reset pending for this account.', 
         code: 'PASSWORD_RESET_PENDING' 
@@ -896,7 +915,7 @@ router.post('/refresh', (req, res) => {
 
     // Token version check on refresh
     if (decoded.token_version !== undefined && decoded.token_version !== (user.token_version || 1)) {
-      res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+      clearAuthCookies(res);
       return res.status(401).json({ error: 'Session revoked' });
     }
 
@@ -910,7 +929,7 @@ router.post('/refresh', (req, res) => {
     if (session.prev_token_hash === tokenHash && session.token_hash !== tokenHash) {
       db.prepare('DELETE FROM sessions WHERE id = ?').run(session.id);
       db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?').run(user.id);
-      res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+      clearAuthCookies(res);
       return res.status(401).json({ 
         error: 'Refresh token has already been consumed. Session revoked for security.',
         code: 'TOKEN_ALREADY_ROTATED'
@@ -935,13 +954,15 @@ router.post('/refresh', (req, res) => {
     `).run(hashToken(newRefreshToken), newExpiresAt, session.id);
 
     setRefreshCookie(req, res, newRefreshToken);
+    const newAccessToken = signAccessToken(user, session.id);
+    setAccessCookie(req, res, newAccessToken);
 
     return res.json({
-      token: signAccessToken(user, session.id),
+      token: newAccessToken,
       user: buildUserPayload(user),
     });
   } catch {
-    res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+    clearAuthCookies(res);
     return res.status(401).json({ error: 'Refresh failed' });
   }
 });
@@ -964,7 +985,9 @@ router.post('/logout', (req, res) => {
   }
 
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const bearerRaw = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const headerToken = bearerRaw && bearerRaw !== 'null' && bearerRaw !== 'undefined' ? bearerRaw : null;
+  const token = headerToken || req.cookies?.[ACCESS_COOKIE_NAME] || null;
   if (token) {
     try {
       const decoded = jwt.verify(token, getJwtSecret());
@@ -984,7 +1007,7 @@ router.post('/logout', (req, res) => {
     securityEvents.emit('revoke_session', { userId: sessionUserId, sessionId: targetSessionId });
   }
 
-  res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+  clearAuthCookies(res);
   res.json({ message: 'Logged out' });
 });
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Briefcase, Calendar, MapPin, Trash2, X, Edit2, Globe, Award, BookOpen, Film, Pencil, Scale, Users, GraduationCap, Clapperboard } from 'lucide-react';
 import { useModal } from '../components/BFIModal';
+import { getAccessToken } from '../utils/tokenStore';
 
 const standardTypes = ['Film', 'Jury', 'Curator', 'Teaching', 'Writing', 'Distribution', 'Cultural', 'Workshop', 'Award', 'Education'];
 
@@ -28,7 +29,7 @@ export default function Experience() {
   const fetchExperiences = async () => {
     try {
       const res = await fetch('/api/experience', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         setExperiences(await res.json());
@@ -68,7 +69,7 @@ export default function Experience() {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(formData)
       });
@@ -89,7 +90,7 @@ export default function Experience() {
     try {
       await fetch(`/api/experience/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       fetchExperiences();
     } catch (err) {

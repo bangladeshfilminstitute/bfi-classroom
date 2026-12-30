@@ -18,6 +18,7 @@ import {
 } from 'react-icons/fa6';
 import { FaLink } from 'react-icons/fa';
 import PrivacySelector from '../components/PrivacySelector';
+import { getAccessToken } from '../utils/tokenStore';
 
 const validateSocialLink = (platform, url) => {
   if (!url || !url.trim()) return true;
@@ -237,7 +238,7 @@ export default function Profile() {
   const fetchProfile = async () => {
     try {
       const res = await fetch('/api/student/profile', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -271,7 +272,7 @@ export default function Profile() {
   const fetchPortfolio = async () => {
     try {
       const res = await fetch('/api/portfolio', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) setProjects(await res.json());
     } catch (err) { console.error(err); }
@@ -319,7 +320,7 @@ export default function Profile() {
       const isEditing = !!editingProject;
       const res = await fetch(isEditing ? `/api/portfolio/${editingProject.id}` : '/api/portfolio', {
         method: isEditing ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAccessToken()}` },
         body: JSON.stringify(payload)
       });
       if (res.ok) { closePortfolioModal(); fetchPortfolio(); }
@@ -330,7 +331,7 @@ export default function Profile() {
     const confirmed = await showConfirm('Are you sure you want to delete this project?', { title: 'Delete Project', confirmLabel: 'Delete' });
     if (!confirmed) return;
     try {
-      await fetch(`/api/portfolio/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+      await fetch(`/api/portfolio/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${getAccessToken()}` } });
       fetchPortfolio();
     } catch (err) { console.error(err); }
   };
@@ -370,7 +371,7 @@ export default function Profile() {
   const fetchExperiences = async () => {
     try {
       const res = await fetch('/api/experience', {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) setExperiences(await res.json());
     } catch (err) { console.error(err); }
@@ -394,7 +395,7 @@ export default function Profile() {
       const method = editingExpId ? 'PUT' : 'POST';
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAccessToken()}` },
         body: JSON.stringify(expForm)
       });
       if (res.ok) { closeExpModal(); fetchExperiences(); }
@@ -404,7 +405,7 @@ export default function Profile() {
     const confirmed = await showConfirm('Are you sure you want to delete this experience?', { title: 'Delete Experience', confirmLabel: 'Delete' });
     if (!confirmed) return;
     try {
-      await fetch(`/api/experience/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+      await fetch(`/api/experience/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${getAccessToken()}` } });
       fetchExperiences();
     } catch (err) { console.error(err); }
   };
@@ -458,7 +459,7 @@ export default function Profile() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       });
@@ -493,7 +494,7 @@ export default function Profile() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ 
           ...formData, 
@@ -585,7 +586,7 @@ export default function Profile() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({ 
           ...formData, 
@@ -638,7 +639,7 @@ export default function Profile() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify(payload)
       });

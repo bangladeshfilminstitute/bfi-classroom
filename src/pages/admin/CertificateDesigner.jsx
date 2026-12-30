@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import DOMPurify from 'dompurify';
 import { Save, CheckCircle2, Image as ImageIcon, UploadCloud, Trash2, Award, Move, ChevronDown, Type, Bold, Italic, Underline, Strikethrough, Superscript, Subscript, AlignLeft, AlignCenter, AlignRight, AlignJustify, Minus, Plus, Palette } from 'lucide-react';
 import { useModal } from '../../components/BFIModal';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const COURSES = ['Online Filmmaking Course','Film Appreciation Course','Script Writing','Cinematography','Acting'];
 const API_BASE = import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:3001' : '');
@@ -339,7 +340,7 @@ export default function CertificateDesigner() {
   useEffect(() => {
     async function loadPublishedCourses() {
       try {
-        const token = localStorage.getItem('token');
+        const token = getAccessToken();
         const res = await fetch(`${API_BASE}/api/admin/course-definitions/published`, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -384,7 +385,7 @@ export default function CertificateDesigner() {
     setActiveField(null);
     try {
       const res = await fetch(`${API_BASE}/api/certification/template?courseName=${encodeURIComponent(course)}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
       });
       if (res.ok) {
         const data = await res.json();
@@ -412,7 +413,7 @@ export default function CertificateDesigner() {
       const optimizedFile = await compressImage(file, { maxWidth: 2048, quality: 0.85, outputFormat: 'file' });
       const fd = new FormData(); fd.append('file', optimizedFile);
       const res = await fetch(`${API_BASE}/api/certification/upload-image`, {
-        method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }, body: fd,
+        method: 'POST', headers: { 'Authorization': `Bearer ${getAccessToken()}` }, body: fd,
       });
       if (res.ok) { const d = await res.json(); setTemplate(p => ({ ...p, background_url: d.url })); setMessage({ text: 'Uploaded! Save to apply.', type: 'success' }); }
       else { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Upload failed'); }
@@ -430,7 +431,7 @@ export default function CertificateDesigner() {
     e.preventDefault(); setSaving(true); setMessage({ text: '', type: '' });
     try {
       const res = await fetch(`${API_BASE}/api/certification/template`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAccessToken()}` },
         body: JSON.stringify(buildPayload()),
       });
       if (res.ok) { setMessage({ text: `Saved for "${selectedCourse}"!`, type: 'success' }); setTimeout(() => setMessage({ text: '', type: '' }), 5000); }
@@ -445,7 +446,7 @@ export default function CertificateDesigner() {
     setSaving(true);
     try {
       const res = await fetch(`${API_BASE}/api/certification/template`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAccessToken()}` },
         body: JSON.stringify({ course_name: selectedCourse, layout_json: '{}', background_url: '' }),
       });
       if (res.ok) { setTemplate({ layout_json: '{}', background_url: '', course_name: selectedCourse }); setPositions(DEFAULTS); setBodyTemplate(DEFAULT_BODY); setActiveField(null); setMessage({ text: 'Template removed.', type: 'success' }); }
@@ -456,7 +457,7 @@ export default function CertificateDesigner() {
   const autoSave = async (pos, body) => {
     try {
       await fetch(`${API_BASE}/api/certification/template`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAccessToken()}` },
         body: JSON.stringify({ ...template, course_name: selectedCourse, layout_json: JSON.stringify({ positions: pos, bodyTemplate: body }) }),
       });
     } catch (error) {

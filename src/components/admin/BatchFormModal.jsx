@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Pencil, Calendar, Lock, AlertTriangle, Save, Loader2 } from 'lucide-react';
 import './BatchFormModal.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 function getOrdinalSuffix(n) {
   const num = parseInt(n);
@@ -45,7 +46,7 @@ export default function BatchFormModal({ mode, batch, isOpen, onClose, onSuccess
       if (propCourseDefs && propCourseDefs.length > 0) {
         setCourseDefs(propCourseDefs);
       }
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       fetch('/api/admin/course-definitions', {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -235,7 +236,7 @@ export default function BatchFormModal({ mode, batch, isOpen, onClose, onSuccess
     setApiError('');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const url = mode === 'create' 
         ? '/api/admin/batches' 
         : `/api/admin/batches/${batch.id}`;

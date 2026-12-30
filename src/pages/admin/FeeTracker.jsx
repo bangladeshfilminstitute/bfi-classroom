@@ -5,6 +5,7 @@ import { getOrdinalSuffix } from '../../utils/formatUtils';
 import './FeeTracker.css';
 import { Link, useNavigate } from 'react-router-dom';
 import EditStudentModal from '../../components/admin/EditStudentModal';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const FeeTracker = () => {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ const FeeTracker = () => {
   useEffect(() => {
     const fetchCourseDefs = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = getAccessToken();
         const res = await fetch('/api/admin/course-definitions', {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -95,7 +96,7 @@ const FeeTracker = () => {
 
       const res = await fetch(`/api/admin/fee-tracker/students?${queryParams.toString()}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         }
       });
       if (!res.ok) throw new Error('Failed to fetch fee data');
@@ -120,7 +121,7 @@ const FeeTracker = () => {
       if (searchQuery) queryParams.append('search', searchQuery);
 
       const res = await fetch('/api/admin/fee-tracker/students?' + queryParams.toString(), {
-        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        headers: { 'Authorization': 'Bearer ' + getAccessToken() }
       });
       if (!res.ok) throw new Error('Failed to fetch fee data');
       const json = await res.json();
@@ -139,7 +140,7 @@ const FeeTracker = () => {
 
   const fetchFullStudent = async (userId) => {
     const res = await fetch('/api/admin/students/' + userId, {
-      headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      headers: { 'Authorization': 'Bearer ' + getAccessToken() }
     });
     if (!res.ok) throw new Error('Failed to fetch student details');
     const { student } = await res.json();
@@ -228,7 +229,7 @@ const FeeTracker = () => {
     try {
       const res = await fetch('/api/admin/students/' + academicStudent.id + '/academic-records/' + academicCourseId, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAccessToken() },
         body: JSON.stringify(academicFormData)
       });
       if (res.ok) { handleSaveSuccess(); closeAcademicModal(); } 
@@ -261,7 +262,7 @@ const FeeTracker = () => {
     try {
       const res = await fetch('/api/admin/students/' + phase2Student.id + '/phase2-attendance/' + phase2CourseId, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getAccessToken() },
         body: JSON.stringify(phase2FormData)
       });
       if (res.ok) { handleSaveSuccess(); closePhase2Modal(); } 
@@ -280,7 +281,7 @@ const FeeTracker = () => {
         try {
           const res = await fetch('/api/admin/students/' + s.user_id, {
             method: 'DELETE',
-            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            headers: { 'Authorization': 'Bearer ' + getAccessToken() }
           });
           if (!res.ok) throw new Error('Failed to delete student');
           setData(prev => ({ ...prev, students: prev.students.filter(student => student.user_id !== s.user_id) }));
@@ -327,7 +328,7 @@ const FeeTracker = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${getAccessToken()}`
         },
         body: JSON.stringify({
           student_id: student.user_id,
@@ -366,7 +367,7 @@ const FeeTracker = () => {
     if (searchQuery) queryParams.append('search', searchQuery);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`/api/admin/fee-tracker/export?${queryParams.toString()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });

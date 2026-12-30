@@ -5,6 +5,7 @@ import apiClient from '../utils/apiClient';
 import { dhakaNow } from '../utils/timetable';
 import { timelineFocus, timelineSessions } from '../utils/classTimeline';
 import './ClassTimeline.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function ClassTimeline() {
   const [batches, setBatches] = useState([]);
@@ -49,7 +50,8 @@ export default function ClassTimeline() {
     loadSchedule();
     const refresh = () => { setNow(dhakaNow()); loadSchedule(); };
     const socket = io(import.meta.env.VITE_SOCKET_URL || window.location.origin, {
-      auth: callback => callback({ token: localStorage.getItem('token') })
+      withCredentials: true,
+      auth: callback => callback({ token: getAccessToken() || undefined })
     });
     socket.on('schedule_updated', () => { setSelected(null); refresh(); });
     const timer = setInterval(refresh, 30000);

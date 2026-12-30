@@ -10,6 +10,7 @@ import ZoomClassroom from '../components/ZoomClassroom';
 import { selectedTimelineSession } from '../utils/classTimeline';
 import { addDays, dhakaNow, formatTime12h, getTimedSessions, isSessionDate, weekdayOf } from '../utils/timetable';
 import './Classroom.css';
+import { getAccessToken } from '../utils/tokenStore';
 
 export default function Classroom() {
   const { currentUser } = useAuth();
@@ -30,7 +31,7 @@ export default function Classroom() {
     const request = ++requestNumber.current;
     if (!quiet) setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       if (!token) {
         throw new Error('Not authenticated');
       }
@@ -66,7 +67,8 @@ export default function Classroom() {
       if (!document.hidden) fetchSchedule(true);
     };
     const socket = io(import.meta.env.VITE_SOCKET_URL || window.location.origin, {
-      auth: callback => callback({ token: localStorage.getItem('token') })
+      withCredentials: true,
+      auth: callback => callback({ token: getAccessToken() || undefined })
     });
     socket.on('schedule_updated', () => fetchSchedule(true));
     const timer = setInterval(refresh, 30_000);

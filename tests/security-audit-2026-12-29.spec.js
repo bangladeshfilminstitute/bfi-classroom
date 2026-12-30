@@ -191,4 +191,44 @@ describe('Security Audit Report Fixes Verification (2026-12-29)', () => {
     assert.doesNotMatch(adminMgmtSrc, /sessionStorage[\s\S]{0,40}sudo_token/);
     assert.doesNotMatch(adminMgmtSrc, /sudo_token/);
   });
+
+  test('server.js checks Cloudflare CF-Visitor scheme for HTTP->HTTPS 301 redirect', () => {
+    assert.match(serverSrc, /req\.headers\['cf-visitor'\]/);
+    assert.match(serverSrc, /forwardedProto === 'http' \|\| cfScheme === 'http'/);
+  });
+
+  test('auth.js issues and clears HttpOnly bfi_access_token cookie alongside refresh cookie', () => {
+    assert.match(authRouteSrc, /const ACCESS_COOKIE_NAME = 'bfi_access_token'/);
+    assert.match(authRouteSrc, /function setAccessCookie\(req, res, token\)[\s\S]*?httpOnly:\s*true[\s\S]*?sameSite:\s*'lax'/);
+    assert.match(authRouteSrc, /setAccessCookie\(req, res, accessToken\)/);
+    assert.match(authRouteSrc, /setAccessCookie\(req, res, loginResult\.accessToken\)/);
+    assert.match(authRouteSrc, /setAccessCookie\(req, res, newAccessToken\)/);
+    assert.match(authRouteSrc, /clearAuthCookies\(res\)/);
+  });
+
+  test('authenticateToken and Socket.IO accept HttpOnly bfi_access_token cookie and reject literal null Bearer', () => {
+    assert.match(authMwSrc, /bearerRaw !== 'null' && bearerRaw !== 'undefined'/);
+    assert.match(authMwSrc, /req\.cookies\?\.bfi_access_token/);
+    assert.match(serverSrc, /function readCookieFromHeader\(cookieHeader, name\)/);
+    assert.match(serverSrc, /readCookieFromHeader\(socket\.handshake\.headers\.cookie, 'bfi_access_token'\)/);
+  });
+
+  test('Zero frontend source files persist or read JWT token in localStorage', () => {
+    const srcRoot = path.join(root, 'src');
+    const offending = [];
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(jsx?|tsx?)$/.test(entry.name)) {
+          const text = fs.readFileSync(full, 'utf8');
+          if (/localStorage\.(getItem|setItem|removeItem)\(['"]token['"]/.test(text)) {
+            offending.push(path.relative(root, full));
+          }
+        }
+      }
+    };
+    walk(srcRoot);
+    assert.deepEqual(offending, []);
+  });
 });

@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useModal } from '../../components/BFIModal';
 import './AdminManagement.css';
+import { getAccessToken } from '../../utils/tokenStore';
 
 const auditActionLabels = {
   'student.delete': 'Student moved to Trash',
@@ -180,7 +181,7 @@ export default function AdminManagement() {
 
   // Helper: Get auth headers with optional Sudo token
   const getAuthHeaders = useCallback(() => {
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     const headers = { 
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}` 
@@ -211,7 +212,7 @@ export default function AdminManagement() {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch('/api/admin/auth/verify-password', {
         method: 'POST',
         headers: {
@@ -272,7 +273,7 @@ export default function AdminManagement() {
     setIsGovSubmitting(false);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch('/api/admin/super-admins/challenge', {
         method: 'POST',
         headers: {
@@ -300,7 +301,7 @@ export default function AdminManagement() {
     setGovError('');
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
@@ -359,7 +360,7 @@ export default function AdminManagement() {
     setIsArchiving(true);
     setArchiveError('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
@@ -413,7 +414,7 @@ export default function AdminManagement() {
     setIsRestoring(true);
     setRestoreError('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
@@ -467,7 +468,7 @@ export default function AdminManagement() {
     setIsResetting(true);
     setResetError('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
@@ -529,7 +530,7 @@ export default function AdminManagement() {
   // Handle Export History
   const handleExportHistory = async (adminId, format = 'csv') => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
       if (sudoToken) headers['X-Sudo-Token'] = sudoToken;
 
@@ -597,7 +598,7 @@ export default function AdminManagement() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
 
       const [adminsRes, archivedRes, catalogRes, defaultsRes] = await Promise.all([
@@ -646,7 +647,7 @@ export default function AdminManagement() {
   ) => {
     setAuditLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const params = new URLSearchParams({
         page: String(page),
         limit: '25',
@@ -679,7 +680,7 @@ export default function AdminManagement() {
   const fetchAccountabilitySummary = async (start = summaryStartDate, end = summaryEndDate, creator = summaryCreatorFilter) => {
     setSummaryLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const params = new URLSearchParams();
       if (start) params.set('startDate', start);
       if (end) params.set('endDate', end);
@@ -705,7 +706,7 @@ export default function AdminManagement() {
     setProfileLoading(true);
     setProfileTab('performed');
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const res = await fetch(`/api/admin/administrators/${adminId}/accountability-profile`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -725,7 +726,7 @@ export default function AdminManagement() {
   // Fetch Security (MFA & Sessions) Data
   const fetchSecurityData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const headers = { 'Authorization': `Bearer ${token}` };
 
       const [mfaRes, sessRes] = await Promise.all([
